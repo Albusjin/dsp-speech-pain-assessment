@@ -1,0 +1,38 @@
+seed: 42
+
+audio:
+  target_sr: 16000
+  ablation_sr: 8000
+  mono: true
+  pre_emphasis: 0.97
+  frame_ms: 25.0
+  hop_ms: 10.0
+  window: hamming
+
+vad:
+  energy_ratio_low: 0.05
+  energy_ratio_high: 0.15
+  min_speech_ms: 120
+  min_pause_ms: 150
+
+features:
+  f0_min: 60.0
+  f0_max: 500.0
+  lpc_order: 18
+  n_mels: 64
+  n_mfcc: 13
+  include_deltas: true
+
+labels:
+  # 疼痛四分类规则：0=无痛, 1-3=轻度(1), 4-6=中度(2), 7-10=重度(3)
+  class_4_bins:
+    none: [0, 0]
+    mild: [1, 3]
+    moderate: [4, 6]
+    severe: [7, 10]
+  # 二分类阈值：pain_score >= 1 记为 1，0 分记为 0
+  binary_pain_threshold: 1
+
+split:
+  n_folds: 5
+  group_by: pid

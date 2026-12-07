@@ -1,0 +1,32 @@
+# 数据与模型产物（大文件不上 Git）
+data/raw/
+data/processed/
+!data/sample/.gitkeep
+outputs/
+*.wav
+*.flac
+*.mp3
+*.parquet
+*.pt
+*.pth
+*.ckpt
+*.onnx
+
+# Python 缓存与虚拟环境
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# 系统与编辑器临时文件
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# 含私有环境信息的本地执行方案文档（不上传公开仓库）
+docs/EXECUTION_PLAN.md
+docs/完整技术执行方案与双人协同分工表.md
