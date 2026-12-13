@@ -1044,6 +1044,69 @@ def extract_spectral_mfcc(
     return out
 
 
+def extract_breath_proxies(
+    energy: np.ndarray,
+    spectral_entropy: np.ndarray,
+    periodic_peak: np.ndarray,
+    valid_mask: np.ndarray,
+    voiced_25ms: np.ndarray,
+    frame_centers_sec: np.ndarray,
+    hop_ms: float = 10.0,
+    noise_floor_dbfs: float = -55.0,
+    entropy_threshold: float = 0.80,
+    periodic_max: float = 0.40,
+    min_burst_ms: float = 80.0,
+) -> dict[str, float]:
+    """提取呼吸消融 R2 专用代理特征：非周期高熵活动占比与距最近浊音间隔（ms）。"""
+    e_floor = 10.0 ** (noise_floor_dbfs / 10.0)
+    raw_mask = (
+        valid_mask
+        & (energy > e_floor)
+        & (spectral_entropy > entropy_threshold)
+        & (periodic_peak < periodic_max)
+    )
+    min_frames = max(1, int(round(min_burst_ms / hop_ms)))
+    burst_mask = _remove_short_islands(raw_mask, min_island_frames=min_frames)
+
+    n_valid = int(np.sum(valid_mask))
+    if n_valid == 0:
+        return {
+            "aperiodic_high_entropy_ratio": float("nan"),
+            "breath_to_voiced_gap_ms": float("nan"),
+        }
+
+    ratio = float(np.sum(burst_mask) / n_valid)
+    voiced_times = frame_centers_sec[voiced_25ms]
+    if not np.any(burst_mask) or voiced_times.size == 0:
+        return {
+            "aperiodic_high_entropy_ratio": ratio,
+            "breath_to_voiced_gap_ms": float("nan"),
+        }
+
+    # 计算每个连续非周期高熵段边界到最近浊音帧的时间间隔（ms），取中位数
+    gaps_ms: list[float] = []
+    n = burst_mask.size
+    i = 0
+    while i < n:
+        if burst_mask[i]:
+            j = i
+            while j < n and burst_mask[j]:
+                j += 1
+            t_start = float(frame_centers_sec[i])
+            t_end = float(frame_centers_sec[j - 1])
+            d_start = float(np.min(np.abs(voiced_times - t_start)))
+            d_end = float(np.min(np.abs(voiced_times - t_end)))
+            gaps_ms.append(min(d_start, d_end) * 1000.0)
+            i = j
+        else:
+            i += 1
+
+    return {
+        "aperiodic_high_entropy_ratio": ratio,
+        "breath_to_voiced_gap_ms": float(np.median(gaps_ms)) if gaps_ms else float("nan"),
+    }
+
+
 EXTRACTOR_VERSION = "dsp_handcrafted_v1"
 
 CORE_13_FEATURES: tuple[str, ...] = (
@@ -1115,6 +1178,8 @@ def extract_utterance_features(
             "f1_mean", "f1_std", "f2_mean", "f2_std", "f3_mean", "f3_std",
             "pause_count", "pause_mean_ms", "pause_max_ms",
             "spectral_centroid_mean", "spectral_rolloff_mean",
+            "aperiodic_high_entropy_ratio", "breath_to_voiced_gap_ms",
+            "f1_detect_rate", "f2_detect_rate", "f3_detect_rate",
         ):
             empty[col] = 0 if col == "pause_count" else float("nan")
         if return_spectrogram:
@@ -1221,6 +1286,19 @@ def extract_utterance_features(
         fmax=mel_fmax,
     )
 
+    # 8. 呼吸消融 R2 非周期高熵代理特征
+    p_peak_25 = _frame_periodic_peak(m25_src["frames"], sr=analysis_sr, f0_min=f0_min, f0_max=f0_max)
+    breath_res = extract_breath_proxies(
+        energy=vad_res["energy"],
+        spectral_entropy=vad_res["spectral_entropy"],
+        periodic_peak=p_peak_25,
+        valid_mask=m25_src["valid_frame_mask"],
+        voiced_25ms=voiced_25ms,
+        frame_centers_sec=m25_src["frame_centers_sec"],
+        hop_ms=hop_ms,
+        noise_floor_dbfs=noise_floor_dbfs,
+    )
+
     # 状态原因码汇总
     status_flags: list[str] = []
     if vad_res["feature_status"] != "ok":
@@ -1280,6 +1358,12 @@ def extract_utterance_features(
         "pause_max_ms": vad_res["pause_max_ms"],
         "spectral_centroid_mean": spec_res["spectral_centroid_mean"],
         "spectral_rolloff_mean": spec_res["spectral_rolloff_mean"],
+        "f1_detect_rate": lpc_res["f1_detect_rate"],
+        "f2_detect_rate": lpc_res["f2_detect_rate"],
+        "f3_detect_rate": lpc_res["f3_detect_rate"],
+        # 呼吸消融 R2 代理列
+        "aperiodic_high_entropy_ratio": breath_res["aperiodic_high_entropy_ratio"],
+        "breath_to_voiced_gap_ms": breath_res["breath_to_voiced_gap_ms"],
     }
     for c in range(1, n_mfcc + 1):
         out[f"mfcc_{c}_mean"] = spec_res[f"mfcc_{c}_mean"]

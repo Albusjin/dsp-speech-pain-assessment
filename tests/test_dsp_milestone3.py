@@ -95,6 +95,9 @@ class TestMilestone3DspCore(unittest.TestCase):
                 self.assertIn(f"mfcc_{c}_std", feats)
             self.assertEqual(feats["log_mel_matrix"].shape[0], 64)
             self.assertGreater(feats["log_mel_matrix"].shape[1], 50)
+            self.assertIn("aperiodic_high_entropy_ratio", feats)
+            self.assertIn("breath_to_voiced_gap_ms", feats)
+            self.assertIn("f3_detect_rate", feats)
 
         # 全静音整句保护
         sil = extract_utterance_features(np.zeros(sr, dtype=np.float64), sr=sr)
