@@ -1,6 +1,8 @@
 """Verify independent statistical units and the ablation/external guards."""
 
+import hashlib
 import importlib.util
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -108,3 +110,55 @@ class AnalysisExtensions(unittest.TestCase):
                 read_logmel_by_pid(rows.assign(valid_frames=20), directory)
             with self.assertRaisesRegex(ValueError, "lacks a joined sample_id"):
                 read_logmel_by_pid(rows.assign(sample_id=["different", "a"]), directory)
+
+
+    @unittest.skipUnless(importlib.util.find_spec("torch"), "optional PyTorch unavailable")
+    def test_native_logmel_index_binds_exact_artifacts(self):
+        from src.models.logmel import read_logmel_by_pid
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            variant = root / "16k_full"
+            directory = variant / "log_mel_by_pid"
+            directory.mkdir(parents=True)
+            path = directory / "tame_p01.npz"
+            table = variant / "features.parquet"
+            index_path = variant / "log_mel_index.json"
+            rows = pd.DataFrame({
+                "sample_id": ["a", "b"], "pid": "tame_p01", "variant_id": "16k_full",
+                "valid_frames": [20, 21], "extractor_version": "dsp_handcrafted_v1",
+                "config_hash": "test-config",
+            })
+            rows.to_parquet(table, index=False)
+            np.savez(path, a=np.ones((64, 20), dtype=np.float32), b=np.zeros((64, 21), dtype=np.float32))
+            index = {
+                "variant_id": "16k_full", "extractor_version": "dsp_handcrafted_v1",
+                "config_hash": "test-config",
+                "features_parquet_sha256": hashlib.sha256(table.read_bytes()).hexdigest(),
+                "total_samples": 2, "total_npz_files": 1,
+                "npz_files": {"tame_p01": {"rel_path": "log_mel_by_pid/tame_p01.npz",
+                                         "size_bytes": path.stat().st_size, "num_samples": 2,
+                                         "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}},
+                "samples": {key: {"pid": "tame_p01", "npz_file": "log_mel_by_pid/tame_p01.npz",
+                                  "dtype": "float32", "n_mels": 64, "n_frames": frames}
+                            for key, frames in (("a", 20), ("b", 21))},
+            }
+            with self.assertRaisesRegex(ValueError, "missing producer log_mel_index"):
+                read_logmel_by_pid(rows.iloc[:1], directory, root)
+            index_path.write_text(json.dumps(index), encoding="utf8")
+            samples, metadata = read_logmel_by_pid(rows.iloc[:1], directory, root)
+            self.assertEqual(samples[0].shape, (64, 20))
+            self.assertEqual(metadata["indexed_samples"], 2)
+            self.assertEqual(metadata["features_parquet_sha256"], index["features_parquet_sha256"])
+            index["samples"]["b"]["n_frames"] = 23
+            index_path.write_text(json.dumps(index), encoding="utf8")
+            with self.assertRaisesRegex(ValueError, "frame count mismatch"):
+                read_logmel_by_pid(rows.iloc[:1], directory, root)
+            index["samples"]["b"]["n_frames"] = 21
+            index_path.write_text(json.dumps(index), encoding="utf8")
+            np.savez(path, a=np.zeros((64, 20), dtype=np.float32), b=np.zeros((64, 21), dtype=np.float32))
+            with self.assertRaisesRegex(ValueError, "archive checksum"):
+                read_logmel_by_pid(rows.iloc[:1], directory, root)
+            rows.assign(extra_column=1).to_parquet(table, index=False)
+            with self.assertRaisesRegex(ValueError, "features_parquet_sha256"):
+                read_logmel_by_pid(rows.iloc[:1], directory, root)

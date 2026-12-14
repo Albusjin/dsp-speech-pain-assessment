@@ -7,7 +7,7 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-RELEASE = "analysis-b-1.1.0"
+RELEASE = "analysis-b-1.2.0"
 
 
 def cli():

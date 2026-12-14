@@ -320,9 +320,13 @@ def verify(path):
                 raise ValueError("incomplete checkpoint reload evidence")
             if stage == "cnn" and data["configuration"]["logmel_format"] == "npz_by_pid":
                 logmel = entry["logmel"]
+                checksums = [logmel.get(name, "") for name in (
+                    "cache_sha256", "index_sha256", "features_parquet_sha256")]
                 if (logmel["format"] != "npz_by_pid" or logmel["archives"] != entry["pids"] or
-                        len(logmel["cache_sha256"]) != 64 or not logmel["config_hash"] or
-                        not logmel["extractor_version"]):
+                        not all(len(value) == 64 and set(value) <= set("0123456789abcdef") for value in checksums) or
+                        logmel.get("indexed_archives", 0) < entry["pids"] or
+                        logmel.get("indexed_samples", 0) < logmel["indexed_archives"] or
+                        not logmel["config_hash"] or not logmel["extractor_version"]):
                     raise ValueError("missing native Log-Mel cache evidence")
             if stage == "cpu" and entry["loso_completed_folds"] != entry["pids"]:
                 raise ValueError("incomplete LOSO evidence")

@@ -3,6 +3,7 @@
 import argparse
 import copy
 import hashlib
+import json
 import os
 from pathlib import Path
 
@@ -17,7 +18,7 @@ from src.models.estimators import binary_threshold, matrix
 from src.models.evaluation import recompute
 from src.models.folds import audit_folds, fold_version, membership
 from src.models.panels import PANELS
-from src.models.run import RUN_VERSION, file_digest, write_json
+from src.models.run import RUN_VERSION, write_json
 
 MODEL_VERSION = "logmel-cnn-v1"
 
@@ -75,7 +76,64 @@ def read_logmel(rows, index_path, bundle_path):
     return samples, {col: str(matched[col].iloc[0]) for col in ("extractor_version", "config_hash")}
 
 
-def read_logmel_by_pid(rows, directory):
+def load_native_index(directory, feature_input, provenance):
+    """Tie the native cache to the exact feature partition used by the run."""
+    variant = directory.parent.name
+    index_path = directory.parent / "log_mel_index.json"
+    if not index_path.is_file():
+        raise ValueError("missing producer log_mel_index.json beside the selected variant")
+    raw = index_path.read_bytes()
+    index = json.loads(raw)
+    if index.get("variant_id") != variant or any(
+        index.get(column) != provenance[column] for column in ("extractor_version", "config_hash")
+    ):
+        raise ValueError("Log-Mel index variant, extractor version or config hash mismatch")
+
+    feature_path = Path(feature_input)
+    if feature_path.is_dir():
+        partition = feature_path / variant / "features.parquet"
+        feature_path = partition if partition.is_file() else feature_path / "features.parquet"
+    if not feature_path.is_file():
+        raise ValueError("native Log-Mel requires the matching producer Parquet file or variant root")
+    columns = ["sample_id", "pid", "variant_id", "valid_frames", "extractor_version", "config_hash"]
+    with feature_path.open("rb") as stream:
+        features_sha = hashlib.file_digest(stream, "sha256").hexdigest()
+        if index.get("features_parquet_sha256") != features_sha:
+            raise ValueError("Log-Mel index features_parquet_sha256 mismatch")
+        stream.seek(0)
+        features = pd.read_parquet(stream, columns=columns)
+    if any(not features[column].eq(expected).fillna(False).all() for column, expected in (
+            ("variant_id", variant), ("extractor_version", provenance["extractor_version"]),
+            ("config_hash", provenance["config_hash"]))):
+        raise ValueError("Log-Mel index feature partition has mixed provenance")
+    unique(features, ["sample_id"], "Log-Mel feature partition")
+
+    entries = index.get("samples")
+    archives = index.get("npz_files")
+    if (not isinstance(entries, dict) or not isinstance(archives, dict)
+            or index.get("total_samples") != len(entries)
+            or index.get("total_npz_files") != len(archives)
+            or set(entries) != set(features.sample_id)
+            or set(archives) != set(features.pid)):
+        raise ValueError("Log-Mel index does not cover the producer feature partition")
+    for pid, group in features.groupby("pid", sort=False):
+        expected_file = f"{directory.name}/{pid}.npz"
+        archive = archives[pid]
+        if archive.get("rel_path") != expected_file or archive.get("num_samples") != len(group):
+            raise ValueError("Log-Mel index archive path or sample count mismatch")
+        for sample, frames in group[["sample_id", "valid_frames"]].itertuples(index=False):
+            entry = entries[sample]
+            if (entry.get("pid") != pid or entry.get("npz_file") != expected_file
+                    or entry.get("dtype") != "float32" or entry.get("n_mels") != 64
+                    or entry.get("n_frames") != frames):
+                raise ValueError("Log-Mel index sample PID, path, dtype or frame count mismatch")
+    provenance.update(index_sha256=hashlib.sha256(raw).hexdigest(),
+                      features_parquet_sha256=features_sha,
+                      indexed_samples=len(entries), indexed_archives=len(archives))
+    return archives
+
+
+def read_logmel_by_pid(rows, directory, feature_input=None):
     """Load A's native cache and verify the frame count against the joined feature rows."""
     keys = ["pid", "sample_id", "variant_id", "valid_frames", "extractor_version", "config_hash"]
     require(rows, keys, "Log-Mel feature join")
@@ -88,6 +146,7 @@ def read_logmel_by_pid(rows, directory):
             raise ValueError(f"Log-Mel feature join: mixed or unavailable {col}")
         provenance[col] = str(rows[col].iloc[0])
 
+    archives = load_native_index(directory, feature_input, provenance) if feature_input is not None else None
     samples = [None] * len(rows)
     cache_digest = hashlib.sha256()
     grouped = rows[keys].reset_index(drop=True).groupby("pid", sort=True)
@@ -97,18 +156,29 @@ def read_logmel_by_pid(rows, directory):
         path = directory / f"{pid}.npz"
         if not path.is_file():
             raise ValueError("Log-Mel cache lacks an archive for an evaluation PID")
-        cache_digest.update(bytes.fromhex(file_digest(path)))
-        with np.load(path, allow_pickle=False) as archive:
-            if len(archive.files) != len(set(archive.files)):
-                raise ValueError("duplicate sample keys in Log-Mel PID archive")
-            for index, sample, frames in group[["sample_id", "valid_frames"]].itertuples():
-                if sample not in archive:
-                    raise ValueError("Log-Mel PID archive lacks a joined sample_id")
-                array = np.asarray(archive[sample], dtype=np.float32)
-                if (pd.isna(frames) or frames <= 0 or array.shape != (64, frames)
-                        or not np.isfinite(array).all()):
-                    raise ValueError("Log-Mel PID array must be finite [64, valid_frames] from the feature table")
-                samples[index] = array
+        with path.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256")
+            if archives is not None and (digest.hexdigest() != archives[pid].get("sha256")
+                                         or os.fstat(stream.fileno()).st_size != archives[pid].get("size_bytes")):
+                raise ValueError("Log-Mel PID archive checksum or size mismatch")
+            cache_digest.update(digest.digest())
+            stream.seek(0)
+            with np.load(stream, allow_pickle=False) as archive:
+                if len(archive.files) != len(set(archive.files)):
+                    raise ValueError("duplicate sample keys in Log-Mel PID archive")
+                if archives is not None and len(archive.files) != archives[pid]["num_samples"]:
+                    raise ValueError("Log-Mel PID archive entry count mismatch")
+                for index, sample, frames in group[["sample_id", "valid_frames"]].itertuples():
+                    if sample not in archive:
+                        raise ValueError("Log-Mel PID archive lacks a joined sample_id")
+                    raw = archive[sample]
+                    if archives is not None and raw.dtype != np.float32:
+                        raise ValueError("Log-Mel PID archive array dtype differs from the index")
+                    array = np.asarray(raw, dtype=np.float32)
+                    if (pd.isna(frames) or frames <= 0 or array.shape != (64, frames)
+                            or not np.isfinite(array).all()):
+                        raise ValueError("Log-Mel PID array must be finite [64, valid_frames] from the feature table")
+                    samples[index] = array
     provenance["archives"] = len(grouped)
     provenance["cache_sha256"] = cache_digest.hexdigest()
     return samples, provenance
@@ -314,7 +384,8 @@ def experiment(args):
     device = torch.device(args.device)
     verify_padding(device)
     labels = TASKS[args.task]
-    rows, _ = build_cohort(*read_inputs(resolve_input(args.manifest), resolve_input(args.features)),
+    feature_input = resolve_input(args.features)
+    rows, _ = build_cohort(*read_inputs(resolve_input(args.manifest), feature_input),
                            args.variant, args.task)
     dev = resolve_input(args.dev_pids).read_text(encoding="utf-8-sig").split()
     if len(dev) != 5 or len(set(dev)) != 5:
@@ -328,7 +399,8 @@ def experiment(args):
             raise ValueError("--demo requires the synthetic feature producer")
         samples, provenance = synthetic_mels(rows, args.seed), {"extractor_version": "synthetic-logmel-v1"}
     elif args.logmel_by_pid:
-        samples, provenance = read_logmel_by_pid(rows, resolve_input(args.logmel_by_pid))
+        samples, provenance = read_logmel_by_pid(
+            rows, resolve_input(args.logmel_by_pid), None if args.allow_unindexed_logmel else feature_input)
     else:
         samples, provenance = read_logmel(rows, resolve_input(args.logmel_index), resolve_input(args.logmel))
     available = sorted(folds.outer_fold.unique())
@@ -405,6 +477,8 @@ def cli():
     source.add_argument("--logmel-by-pid")
     source.add_argument("--demo", action="store_true")
     parser.add_argument("--logmel-index")
+    parser.add_argument("--allow-unindexed-logmel", action="store_true",
+                        help="Use only for replaying historical native caches without an A index")
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--threads", default=1, type=int)
     parser.add_argument("--reference", type=Path)
@@ -418,6 +492,8 @@ def cli():
     args = parser.parse_args()
     if bool(args.logmel) != bool(args.logmel_index):
         parser.error("--logmel and --logmel-index must be supplied together")
+    if args.allow_unindexed_logmel and not args.logmel_by_pid:
+        parser.error("--allow-unindexed-logmel requires --logmel-by-pid")
     experiment(args)
 
 

@@ -1,4 +1,4 @@
-# 成员 B 服务器包 analysis-b-1.1.0
+# 成员 B 服务器包 analysis-b-1.2.0
 
 解压后进入包根目录。服务器登录、安装、运行和回执传回由使用者手动安排。建议将输出目录置于受限位置。命令中的 `$DATA_ROOT` 指向已经对账的只读输入，`$B_OUT` 指向独立的受限运行目录。每次选择尚不存在的输出子目录。
 
@@ -26,7 +26,7 @@ python -B scripts/analysis_b_server.py cpu \
   --tasks nrs ge4 three --core core_13 --output "$B_OUT/b-cpu" --seed 42
 ```
 
-正式 CNN 可直接读取 A 的 `16k_full/log_mel_by_pid` 目录。该目录和同批 Parquet 应来自同一次提取。B 按 PID 和 `sample_id` 定位数组，核对有限值、64 个 Mel 通道与特征表的 `valid_frames`，并在回执记录缓存摘要。若使用集中式缓存，可改传 `--logmel 路径 --logmel-index 路径`，索引提供 `sample_id,pid,variant_id,frames,extractor_version,config_hash`。`--reference` 传入同数据版本、同任务和同折表的 M1 折外预测，供服务器本地做成对复算。核心面板须与 CPU 运行一致。
+正式 CNN 可直接读取 A 的 `16k_full/log_mel_by_pid` 目录。同一变体目录应保留 A 从 `db0f844` 起输出的 `features.parquet` 和 `log_mel_index.json`。B 核对原始 Parquet 的 SHA-256、索引全量样本覆盖、提取器版本和配置摘要，再核对训练实际使用的 PID 压缩包的 SHA-256 和字节数，以及数组的 PID、样本、浮点类型和真实帧数。回执只包含合计和摘要。若使用集中式缓存，可改传 `--logmel 路径 --logmel-index 路径`，索引提供 `sample_id,pid,variant_id,frames,extractor_version,config_hash`。`--reference` 传入同数据版本、同任务和同折表的 M1 折外预测，供服务器本地做成对复算。核心面板须与 CPU 运行一致。
 
 ```bash
 python -B scripts/analysis_b_server.py cnn \
