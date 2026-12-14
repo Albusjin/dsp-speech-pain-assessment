@@ -1151,11 +1151,12 @@ def extract_utterance_features(
     _, _, qc = prepare_dual_branches(signal, pre_emphasis_coeff=pre_emph_coeff)
     n_mfcc = int(feat_cfg.get("n_mfcc", 13))
     n_mels = int(feat_cfg.get("n_mels", 64))
+    expected_analysis_sr = (target_sr // 2) if variant_id == "8k_lp35" else target_sr
 
     if not qc["is_valid"]:
         empty: dict[str, Any] = {
             "variant_id": variant_id,
-            "analysis_sr": int(sr),
+            "analysis_sr": int(expected_analysis_sr),
             "extractor_version": EXTRACTOR_VERSION,
             "valid_frames": 0,
             "speech_frames": 0,

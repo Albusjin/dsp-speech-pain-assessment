@@ -99,10 +99,15 @@ class TestMilestone3DspCore(unittest.TestCase):
             self.assertIn("breath_to_voiced_gap_ms", feats)
             self.assertIn("f3_detect_rate", feats)
 
-        # 全静音整句保护
-        sil = extract_utterance_features(np.zeros(sr, dtype=np.float64), sr=sr)
+        # 全静音整句保护 + 回归测试 3：8k_lp35 全零静音失败行 analysis_sr 必须统一为 8000
+        sil = extract_utterance_features(np.zeros(sr, dtype=np.float64), sr=sr, variant_id="16k_full")
         self.assertEqual(sil["speech_ratio"], 0.0)
         self.assertEqual(sil["feature_status"], "all_zero_or_constant")
+        self.assertEqual(sil["analysis_sr"], 16000)
+
+        sil_8k = extract_utterance_features(np.zeros(sr, dtype=np.float64), sr=sr, variant_id="8k_lp35")
+        self.assertEqual(sil_8k["feature_status"], "all_zero_or_constant")
+        self.assertEqual(sil_8k["analysis_sr"], 8000)
 
 
 if __name__ == "__main__":

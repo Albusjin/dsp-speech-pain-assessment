@@ -213,6 +213,31 @@ class TestSchemaAndSplits(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_manifest_records([bad_missing])
 
+        # 回归测试 1：rating_source=unknown 若未排除出主队列必须拦截
+        bad_unknown = _make_full_manifest_row(
+            sample_id="tame_p10085.LC.10.105",
+            rating_source="unknown",
+            rating_source_id="unknown",
+            exclusion_reason="",
+        )
+        with self.assertRaises(ValueError):
+            validate_manifest_records([bad_unknown])
+
+        # 回归测试 2：缺 WAV（sr=0, duration_sec=0.0, quality_ok=False）允许全量留痕，但必须带 exclusion_reason
+        missing_wav_ok = _make_full_manifest_row(
+            sample_id="tame_p10085.LC.11.106",
+            sr=0,
+            duration_sec=0.0,
+            pcm_hash="missing_wav",
+            quality_ok=False,
+            exclusion_reason="missing_wav",
+        )
+        validate_manifest_records([missing_wav_ok])
+
+        missing_wav_in_primary = dict(missing_wav_ok, exclusion_reason="")
+        with self.assertRaises(ValueError):
+            validate_manifest_records([missing_wav_in_primary])
+
     def test_config_hash_deterministic(self) -> None:
         h1 = compute_config_hash({"b": 2, "a": 1})
         h2 = compute_config_hash({"a": 1, "b": 2})

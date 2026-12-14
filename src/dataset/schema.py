@@ -235,19 +235,18 @@ def validate_manifest_records(
             raise ValueError(f"检测到重复的 sample_id：{sample_id}")
         seen_ids.add(sample_id)
 
+        quality_ok = parse_strict_bool(row["quality_ok"], field_name="quality_ok")
+
         sr = parse_nullable_int(row["sr"], field_name="sr")
-        if sr is None or sr <= 0:
-            raise ValueError(f"sample_id={sample_id} 的采样率 sr 必须为正整数：{row['sr']!r}")
-
         duration = parse_nullable_float(row["duration_sec"], field_name="duration_sec")
-        if duration is None or duration <= 0.0:
-            raise ValueError(
-                f"sample_id={sample_id} 的时长 duration_sec 必须为有限正数：{row['duration_sec']!r}"
-            )
-
-        parse_strict_bool(row["quality_ok"], field_name="quality_ok")
 
         if is_legacy:
+            if sr is None or sr <= 0:
+                raise ValueError(f"sample_id={sample_id} 的采样率 sr 必须为正整数：{row['sr']!r}")
+            if duration is None or duration <= 0.0:
+                raise ValueError(
+                    f"sample_id={sample_id} 的时长 duration_sec 必须为有限正数：{row['duration_sec']!r}"
+                )
             score = parse_nullable_float(row["pain_score"], field_name="pain_score")
             if score is None:
                 raise ValueError(f"sample_id={sample_id} 在旧版契约中 pain_score 不能为空。")
@@ -259,9 +258,25 @@ def validate_manifest_records(
                 raise ValueError(f"sample_id={sample_id} 的 pain_binary 与 pain_score 不一致。")
             continue
 
+        # 物理可读行强制 sr > 0 且 duration > 0；缺文件/坏文件（quality_ok=False）允许留痕但禁止入主队列
+        if quality_ok:
+            if sr is None or sr <= 0:
+                raise ValueError(f"sample_id={sample_id} 物理可读时采样率 sr 必须为正整数：{row['sr']!r}")
+            if duration is None or duration <= 0.0:
+                raise ValueError(
+                    f"sample_id={sample_id} 物理可读时时长 duration_sec 必须为有限正数：{row['duration_sec']!r}"
+                )
+        else:
+            if sr is not None and sr < 0:
+                raise ValueError(f"sample_id={sample_id} 的采样率 sr 不能为负：{row['sr']!r}")
+            if duration is not None and duration < 0.0:
+                raise ValueError(f"sample_id={sample_id} 的时长 duration_sec 不能为负：{row['duration_sec']!r}")
+            if is_primary_cohort_row(row):
+                raise ValueError(f"sample_id={sample_id} 的 quality_ok=False，严禁进入主监督队列。")
+
         # 新版全量留痕契约校验
         for col in NON_EMPTY_REQUIRED_COLUMNS:
-            if col == "quality_ok":
+            if col in {"quality_ok", "sr", "duration_sec"}:
                 continue
             val = row[col]
             if val is None or (isinstance(val, float) and math.isnan(val)) or (
@@ -291,6 +306,12 @@ def validate_manifest_records(
                 f"sample_id={sample_id} 的 pain_class_3={cls_3} 与 pain_score={score} 不一致（期望 {expected_cls3}）。"
             )
 
-        # 红线守卫：口述报分句绝不能进入主监督队列
+        # 红线守卫：口述报分句与未知评分来源句绝不能进入主监督队列
         if task_type == "rating_utterance" and is_primary_cohort_row(row):
             raise ValueError(f"sample_id={sample_id} 为口述报分句，严禁进入主监督队列。")
+        if (
+            task_type != "rating_utterance"
+            and str(row["rating_source"]).strip() == "unknown"
+            and is_primary_cohort_row(row)
+        ):
+            raise ValueError(f"sample_id={sample_id} 的 rating_source=unknown，严禁进入主监督队列。")

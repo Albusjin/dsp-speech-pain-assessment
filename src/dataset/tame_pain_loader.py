@@ -199,7 +199,9 @@ def build_tame_pain_manifest(
                 reasons.append("rating_utterance_99999")
             if pain_rev is None:
                 reasons.append("missing_pain_score")
-            if not quality_ok:
+            if wav_file is None:
+                reasons.append("missing_wav")
+            elif not quality_ok:
                 reasons.append("audio_quality_fail")
             if action_label is None or action_label > 2:
                 reasons.append(f"action_label_gt2({action_label})")
@@ -301,6 +303,14 @@ def build_tame_pain_manifest(
                 p_rec["rating_source_id"] = "unknown"
                 p_rec["rating_source"] = "unknown"
 
+        # 批次溯源完成后，将所有未知评分来源（rating_source=unknown）的普通句明确剔除出主队列
+        for rec in session_records:
+            if rec["task_type"] != "rating_utterance" and rec["rating_source"] == "unknown":
+                existing = [r for r in rec["exclusion_reason"].split(";") if r]
+                if "unknown_rating_source" not in existing:
+                    existing.append("unknown_rating_source")
+                    rec["exclusion_reason"] = ";".join(existing)
+
         # 标记严格温水零分校准候选（仅限 warm + pain_score_raw == 0 + direct_block + 进入主队列）
         if condition == "warm":
             seen_blocks: list[str] = []
@@ -337,17 +347,27 @@ def write_manifest_csv(records: list[dict[str, Any]], output_path: str | Path) -
 
 def summarize_manifest(records: list[dict[str, Any]]) -> dict[str, Any]:
     primary = [r for r in records if r["exclusion_reason"] == ""]
+    reason_counter: Counter[str] = Counter()
+    for r in records:
+        if r["exclusion_reason"]:
+            for part in r["exclusion_reason"].split(";"):
+                if part:
+                    reason_counter[part] += 1
     return {
         "total_rows": len(records),
         "unique_pids": len({r["pid"] for r in records}),
         "rated_rows": sum(1 for r in records if r["pain_score"] is not None),
         "rating_utterance_99999_rows": sum(1 for r in records if r["task_type"] == "rating_utterance"),
+        "missing_wav_rows": sum(1 for r in records if r["pcm_hash"] == "missing_wav"),
+        "quality_fail_rows": sum(1 for r in records if not r["quality_ok"]),
         "primary_cohort_rows": len(primary),
         "primary_cohort_99999_rows": sum(1 for r in primary if r["task_type"] == "rating_utterance"),
+        "primary_cohort_unknown_rating_rows": sum(1 for r in primary if r["rating_source"] == "unknown"),
         "primary_cohort_pids": len({r["pid"] for r in primary}),
         "primary_binary_ge4_dist": dict(Counter(r["pain_binary_ge4"] for r in primary)),
         "primary_class_3_dist": dict(Counter(r["pain_class_3"] for r in primary)),
         "rating_source_dist": dict(Counter(r["rating_source"] for r in records)),
+        "exclusion_reason_counts": dict(reason_counter.most_common()),
         "calibration_role_dist": dict(Counter(r["calibration_role"] for r in records)),
     }
 

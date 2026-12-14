@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import os
 import time
@@ -23,19 +24,28 @@ import numpy as np
 import pandas as pd
 
 from src.dataset.schema import parse_strict_bool
-from src.dsp_core.features import CORE_13_FEATURES, extract_utterance_features
+from src.dsp_core.features import CORE_13_FEATURES, EXTRACTOR_VERSION, extract_utterance_features
 from src.dsp_core.preprocessing import load_wav_pcm16_fullscale
 from src.utils.config import compute_config_hash, load_config
 
 
+def _file_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
 def _process_pid_batch(
     task: tuple[str, list[dict[str, str]], str, dict[str, Any], str, str, bool, str | None],
-) -> tuple[str, list[dict[str, Any]]]:
-    """按受试者 PID 批量抽取特征，减少多进程 IPC 开销并便于按 PID 落盘 Log-Mel。"""
+) -> tuple[str, list[dict[str, Any]], dict[str, Any] | None]:
+    """按受试者 PID 批量抽取特征，并同步输出 Log-Mel 索引元数据与 NPZ SHA-256 校验值。"""
     pid, pid_rows, data_root_str, cfg, variant_id, config_hash, save_spec, spec_dir_str = task
     data_root = Path(data_root_str)
     out_rows: list[dict[str, Any]] = []
     spec_dict: dict[str, np.ndarray] = {}
+    sample_shapes: dict[str, dict[str, Any]] = {}
 
     for row in pid_rows:
         wav_path = data_root / row["wav_path"]
@@ -48,8 +58,16 @@ def _process_pid_batch(
             return_spectrogram=save_spec,
         )
         if save_spec:
-            log_mel = feats.pop("log_mel_matrix")
-            spec_dict[row["sample_id"]] = np.asarray(log_mel, dtype=np.float32)
+            log_mel = np.asarray(feats.pop("log_mel_matrix"), dtype=np.float32)
+            sid = row["sample_id"]
+            spec_dict[sid] = log_mel
+            sample_shapes[sid] = {
+                "pid": pid,
+                "npz_file": f"log_mel_by_pid/{pid}.npz",
+                "n_mels": int(log_mel.shape[0]),
+                "n_frames": int(log_mel.shape[1]),
+                "dtype": str(log_mel.dtype),
+            }
 
         record: dict[str, Any] = {
             "sample_id": row["sample_id"],
@@ -60,6 +78,7 @@ def _process_pid_batch(
         record.update(feats)
         out_rows.append(record)
 
+    npz_meta: dict[str, Any] | None = None
     if save_spec and spec_dir_str is not None and spec_dict:
         spec_dir = Path(spec_dir_str)
         spec_dir.mkdir(parents=True, exist_ok=True)
@@ -67,8 +86,16 @@ def _process_pid_batch(
         tmp_npz = spec_dir / f"{pid}.tmp.npz"
         np.savez_compressed(tmp_npz, **spec_dict)
         tmp_npz.replace(out_npz)
+        npz_meta = {
+            "pid": pid,
+            "rel_path": f"log_mel_by_pid/{pid}.npz",
+            "sha256": _file_sha256(out_npz),
+            "size_bytes": int(out_npz.stat().st_size),
+            "num_samples": len(spec_dict),
+            "samples": sample_shapes,
+        }
 
-    return pid, out_rows
+    return pid, out_rows, npz_meta
 
 
 def run_batch_extraction(
@@ -119,11 +146,21 @@ def run_batch_extraction(
         ]
 
         collected: list[dict[str, Any]] = []
+        npz_files_index: dict[str, dict[str, Any]] = {}
+        log_mel_samples_index: dict[str, dict[str, Any]] = {}
         with ProcessPoolExecutor(max_workers=workers) as ex:
             futures = [ex.submit(_process_pid_batch, t) for t in tasks]
             for fut in as_completed(futures):
-                _, pid_out = fut.result()
+                _, pid_out, npz_meta = fut.result()
                 collected.extend(pid_out)
+                if npz_meta is not None:
+                    npz_files_index[npz_meta["pid"]] = {
+                        "rel_path": npz_meta["rel_path"],
+                        "sha256": npz_meta["sha256"],
+                        "size_bytes": npz_meta["size_bytes"],
+                        "num_samples": npz_meta["num_samples"],
+                    }
+                    log_mel_samples_index.update(npz_meta["samples"])
 
         # 按 sample_id 确定性排序，校验主键唯一
         collected.sort(key=lambda d: d["sample_id"])
@@ -135,6 +172,29 @@ def run_batch_extraction(
         tmp_parquet = var_dir / "features.parquet.tmp"
         df.to_parquet(tmp_parquet, index=False, engine="pyarrow")
         tmp_parquet.replace(out_parquet)
+
+        log_mel_index_info: dict[str, Any] | None = None
+        if save_spec and npz_files_index:
+            index_payload = {
+                "variant_id": variant_id,
+                "config_hash": config_hash,
+                "extractor_version": EXTRACTOR_VERSION,
+                "features_parquet_sha256": _file_sha256(out_parquet),
+                "total_npz_files": len(npz_files_index),
+                "total_samples": len(log_mel_samples_index),
+                "npz_files": dict(sorted(npz_files_index.items())),
+                "samples": dict(sorted(log_mel_samples_index.items())),
+            }
+            idx_path = var_dir / "log_mel_index.json"
+            tmp_idx = var_dir / "log_mel_index.json.tmp"
+            tmp_idx.write_text(json.dumps(index_payload, indent=2, ensure_ascii=False), encoding="utf-8")
+            tmp_idx.replace(idx_path)
+            log_mel_index_info = {
+                "index_path": str(idx_path),
+                "index_sha256": _file_sha256(idx_path),
+                "total_npz_files": len(npz_files_index),
+                "total_samples": len(log_mel_samples_index),
+            }
 
         elapsed = time.time() - t0
         cov_stats: dict[str, dict[str, float]] = {}
@@ -151,7 +211,9 @@ def run_batch_extraction(
             "columns": int(len(df.columns)),
             "elapsed_sec": round(elapsed, 2),
             "parquet_path": str(out_parquet),
+            "parquet_sha256": _file_sha256(out_parquet),
             "parquet_size_mb": round(out_parquet.stat().st_size / (1024 * 1024), 2),
+            "log_mel_index": log_mel_index_info,
             "status_counts": {str(k): int(v) for k, v in df["feature_status"].value_counts().items()},
             "core_coverage_and_median": cov_stats,
         }
