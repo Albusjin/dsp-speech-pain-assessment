@@ -10,7 +10,13 @@ CORE = {
 MFCC = {f"mfcc_{i}_{stat}": "coefficient" for stat in ("mean", "std") for i in range(1, 14)}
 BREATH = {"aperiodic_high_entropy_ratio": "ratio", "breath_to_voiced_gap_ms": "ms"}
 CORE_12 = {col: unit for col, unit in CORE.items() if col != "alpha_ratio_db"}
+CORE_11 = {col: unit for col, unit in CORE.items() if col not in ("jitter_local", "shimmer_local")}
+CORE_COMBINATIONS = {"core_11": "comb_37", "core_12": "comb_38", "core_13": "comb_39"}
+MODEL_PANELS = (*CORE_COMBINATIONS, *CORE_COMBINATIONS.values())
+PERTURBATION_SENSITIVITY = "comb_39"
+
 PANELS = {
     "duration": {"duration_sec": "s"}, "core_12": CORE_12, "core_13": CORE,
-    "mfcc_26": MFCC, "comb_38": CORE_12 | MFCC, "comb_39": CORE | MFCC,
+    "core_11": CORE_11, "mfcc_26": MFCC, "comb_37": CORE_11 | MFCC,
+    "comb_38": CORE_12 | MFCC, "comb_39": CORE | MFCC,
 }

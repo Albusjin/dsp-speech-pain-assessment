@@ -11,7 +11,7 @@ from src.models.cohort import TASKS, build_cohort, canonical_dataset, read_input
 from src.models.estimators import M0, fit_oof, model_panels
 from src.models.evaluation import recompute
 from src.models.folds import audit_folds, fold_version, make_folds
-from src.models.panels import PANELS
+from src.models.panels import CORE_COMBINATIONS, PANELS, PERTURBATION_SENSITIVITY
 from src.models.synthetic import VERSION, generate
 
 RUN_VERSION = "analysis-b-v2"
@@ -32,13 +32,17 @@ def write_json(path, data):
     path.write_text(json.dumps(data, indent=2, allow_nan=False) + "\n", encoding="utf-8")
 
 
-def selected_models(model_set, core):
-    combination = "comb_38" if core == "core_12" else "comb_39"
+def selected_models(model_set, core, perturbation_sensitivity=False):
+    if perturbation_sensitivity and (core != "core_11" or model_set == "m0"):
+        raise ValueError("the perturbation sensitivity requires core_11 and an acoustic model set")
+    combination = CORE_COMBINATIONS[core]
     if model_set == "m0":
         return M0
     models = model_panels(core, combination)
     if model_set == "cpu":
         models.pop("m2_xgb")
+    if perturbation_sensitivity:
+        models[f"m1_{PERTURBATION_SENSITIVITY}"] = PERTURBATION_SENSITIVITY
     return models
 
 
@@ -52,7 +56,7 @@ def run(args):
         raise ValueError("exactly five distinct DSP-development PIDs are required")
     if not set(dev) <= set(manifest.loc[manifest.dataset.map(canonical_dataset).eq(canonical_dataset(args.dataset)), "pid"]):
         raise ValueError("development PIDs must exist in the selected manifest dataset")
-    models = selected_models(args.model_set, args.core)
+    models = selected_models(args.model_set, args.core, args.perturbation_sensitivity)
     explanation = None
     if args.tree_shap:
         from src.models.attribution import TreeAttribution
@@ -64,7 +68,7 @@ def run(args):
                                  for p, q in (("manifest", manifest_path), ("features", features_path),
                                               ("dev_pids", dev_path))},
                 "panels": {panel: PANELS[panel] for panel in sorted(set(filter(None, models.values())))},
-                "models": models, "tasks": {}}
+                "models": models, "primary_core": args.core, "tasks": {}}
     predictions, choices, loso_predictions, loso_choices = [], [], [], []
     for task in args.tasks:
         labels = TASKS[task]
@@ -96,7 +100,7 @@ def run(args):
             loso_dir.mkdir()
             version = write_folds(loso_dir, evaluation, table, labels, loso=True)
             metadata["tasks"][task]["loso_fold_version"] = version
-            panel = "comb_38" if args.core == "core_12" else "comb_39"
+            panel = CORE_COMBINATIONS[args.core]
             loso_predictions.append(fit_oof(
                 evaluation, table, labels, task, args.seed,
                 {f"m1_{panel}": panel}, output=loso_choices).assign(fold_version=version))
@@ -139,9 +143,10 @@ def cli():
             sub.add_argument("--variant", default="16k_full")
             sub.add_argument("--dataset", default="tame_pain")
             sub.add_argument("--model-set", choices=["m0", "cpu", "cpu-xgb"], default="m0")
-            sub.add_argument("--core", choices=["core_12", "core_13"], default="core_13")
+            sub.add_argument("--core", choices=CORE_COMBINATIONS, default="core_13")
             sub.add_argument("--folds-root", type=Path)
             sub.add_argument("--loso", action="store_true")
+            sub.add_argument("--perturbation-sensitivity", action="store_true")
             sub.add_argument("--tree-shap", action="store_true")
         if command == "run":
             for option in ("manifest", "features", "dev-pids", "input-version"):

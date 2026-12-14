@@ -7,7 +7,7 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-RELEASE = "analysis-b-1.2.0"
+RELEASE = "analysis-b-1.3.0"
 
 
 def cli():
@@ -15,7 +15,7 @@ def cli():
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     required = ["requirements.txt", "docs/ANALYSIS_B.md", "docs/ANALYSIS_B_SERVER.md",
-                "scripts/analysis_b_server.py", "scripts/make_ab_fixture.py"]
+                "docs/tame_b394f4c.sha256", "scripts/analysis_b_server.py", "scripts/make_ab_fixture.py"]
     source = [p.relative_to(ROOT).as_posix() for p in (ROOT / "src").rglob("*.py")]
     included = {name: (ROOT / name).read_bytes() for name in sorted([*required, *source])}
     files = {name: hashlib.sha256(data).hexdigest() for name, data in included.items()}

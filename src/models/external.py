@@ -12,7 +12,7 @@ from src.models.cohort import TASKS, build_cohort, calibration_anchors, read_inp
 from src.models.estimators import fit_nested
 from src.models.evaluation import recompute
 from src.models.folds import choose
-from src.models.panels import PANELS
+from src.models.panels import MODEL_PANELS, PANELS
 from src.models.run import RUN_VERSION, file_digest, write_json
 
 VOWEL = ("f0_st_median", "hnr_db", "jitter_local", "shimmer_local", "f1_median", "f2_median", "f3_median")
@@ -166,7 +166,7 @@ def cli():
         if command == "freeze":
             sub.add_argument("--dev-pids", required=True)
             sub.add_argument("--variant", default="16k_full")
-            sub.add_argument("--panel", choices=["core_12", "core_13", "comb_38", "comb_39"], default="comb_39")
+            sub.add_argument("--panel", choices=MODEL_PANELS, default="comb_39")
             sub.add_argument("--task", choices=["nrs", "ge4", "three"], default="ge4")
         else:
             sub.add_argument("--frozen", type=Path, required=True)

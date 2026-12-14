@@ -17,7 +17,7 @@ from src.models.cohort import TASKS, build_cohort, read_inputs, require, resolve
 from src.models.estimators import binary_threshold, matrix
 from src.models.evaluation import recompute
 from src.models.folds import audit_folds, fold_version, membership
-from src.models.panels import PANELS
+from src.models.panels import CORE_COMBINATIONS, PANELS
 from src.models.run import RUN_VERSION, write_json
 
 MODEL_VERSION = "logmel-cnn-v1"
@@ -461,6 +461,7 @@ def experiment(args):
         recompute(matched, comparison, args.seed)
     write_json(args.output / "run.json", {"input_version": args.input_version, "variant": args.variant,
                "seed": args.seed, "device": str(device), "fold_version": version, "task": args.task,
+               "core_panel": args.core,
                "expected_outer_folds": len(available), "completed_outer_folds": [int(f) for f in selected],
                "torch_version": torch.__version__, "padding_invariance": True, "checkpoint_checks": checks,
                "logmel": provenance})
@@ -482,9 +483,9 @@ def cli():
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--threads", default=1, type=int)
     parser.add_argument("--reference", type=Path)
-    parser.add_argument("--reference-model", default="m1_comb_39")
+    parser.add_argument("--reference-model", help="Defaults to M1 with the matching combination panel")
     parser.add_argument("--task", choices=["nrs", "ge4", "three"], default="ge4")
-    parser.add_argument("--core", choices=["core_12", "core_13"], default="core_13")
+    parser.add_argument("--core", choices=CORE_COMBINATIONS, default="core_13")
     parser.add_argument("--variant", default="16k_full")
     parser.add_argument("--only-fold", type=int)
     parser.add_argument("--max-epochs", type=int, choices=range(1, 31), default=30, metavar="1–30")
@@ -494,6 +495,8 @@ def cli():
         parser.error("--logmel and --logmel-index must be supplied together")
     if args.allow_unindexed_logmel and not args.logmel_by_pid:
         parser.error("--allow-unindexed-logmel requires --logmel-by-pid")
+    if args.reference_model is None:
+        args.reference_model = f"m1_{CORE_COMBINATIONS[args.core]}"
     experiment(args)
 
 

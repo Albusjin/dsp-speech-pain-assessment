@@ -180,7 +180,7 @@ def check_cnn(target, require_all):
     return {run["task"]: {"expected_folds": expected, "completed_folds": len(completed),
                           "fold_version": run["fold_version"], **counts,
                           "pids": part.pid.nunique(), "checkpoint_reloads": len(checks),
-                          "logmel": logmel}}
+                          "logmel": logmel, "core_panel": run["core_panel"]}}
 
 
 def recompute(log, target, output, seed):
@@ -196,6 +196,8 @@ def recompute(log, target, output, seed):
 
 
 def run(args):
+    from src.models.panels import CORE_COMBINATIONS
+
     args.output = args.output.resolve()
     args.output.mkdir(parents=True, exist_ok=False)
     safe_config = {"stage": args.stage, "seed": args.seed, "tasks": args.tasks, "device": args.device,
@@ -203,7 +205,8 @@ def run(args):
     if args.stage == "smoke":
         safe_config.update(tasks=["ge4"], core="core_13", model_set="m0+m3+m4", max_epochs=1)
     elif args.stage == "cpu":
-        safe_config["model_set"] = args.model_set
+        safe_config.update(model_set=args.model_set,
+                           perturbation_sensitivity=args.perturbation_sensitivity)
     else:
         safe_config["max_epochs"] = 30
         safe_config["logmel_format"] = "npz_by_pid" if args.logmel_by_pid else "indexed_npz"
@@ -241,8 +244,9 @@ def run(args):
                        "--task", "ge4", "--demo")
             elif args.stage == "cpu":
                 failed_step = "formal_cpu"
+                sensitivity = ["--perturbation-sensitivity"] if args.perturbation_sensitivity else []
                 invoke(log, "src.models.run", "run", *paths(args), "--output", cpu, "--tasks", *args.tasks,
-                       "--core", args.core, "--model-set", args.model_set, "--loso")
+                       "--core", args.core, "--model-set", args.model_set, "--loso", *sensitivity)
                 receipt["checks"]["cpu"] = check_cpu(cpu, True)
                 failed_step = "cpu_recompute"
                 receipt["aggregates"]["cpu"] = recompute(log, cpu, args.output / "cpu-recompute", args.seed)
@@ -251,8 +255,9 @@ def run(args):
                 failed_step = "forward_backward"
                 receipt["checks"]["device"] = forward_backward(args.device)
                 failed_step = "formal_cnn"
-                reference = ["--reference", args.reference.resolve(), "--reference-model",
-                             "m1_comb_38" if args.core == "core_12" else "m1_comb_39"] if args.reference else []
+                reference = (["--reference", args.reference.resolve(),
+                              "--reference-model", f"m1_{CORE_COMBINATIONS[args.core]}"]
+                             if args.reference else [])
                 source_args = (["--logmel-by-pid", args.logmel_by_pid.resolve()] if args.logmel_by_pid else
                                ["--logmel", args.logmel.resolve(), "--logmel-index", args.logmel_index.resolve()])
                 for task in args.tasks:
@@ -316,8 +321,9 @@ def verify(path):
             expected = 1 if stage == "smoke" and typ == "cnn" else entry["expected_folds"]
             if any(overlaps) or entry["completed_folds"] != expected or len(entry["fold_version"]) != 64:
                 raise ValueError("fold acceptance check failed")
-            if typ == "cnn" and entry["checkpoint_reloads"] != expected * 2:
-                raise ValueError("incomplete checkpoint reload evidence")
+            if typ == "cnn" and (entry["checkpoint_reloads"] != expected * 2 or
+                                 entry["core_panel"] != data["configuration"]["core"]):
+                raise ValueError("incomplete checkpoint reload evidence or mismatched core panel")
             if stage == "cnn" and data["configuration"]["logmel_format"] == "npz_by_pid":
                 logmel = entry["logmel"]
                 checksums = [logmel.get(name, "") for name in (
@@ -348,6 +354,10 @@ def verify(path):
 
 
 def cli():
+    # Bundled entry point may be invoked outside the extracted bundle directory.
+    sys.path.insert(0, os.fspath(ROOT))
+    from src.models.panels import CORE_COMBINATIONS
+
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="stage", required=True)
     for stage in ("smoke", "cpu", "cnn"):
@@ -355,11 +365,13 @@ def cli():
         sub.add_argument("--output", type=Path, required=True)
         sub.add_argument("--seed", type=int, default=42)
         sub.add_argument("--device", default="cpu" if stage == "cpu" else "cuda")
-        sub.add_argument("--core", choices=["core_12", "core_13"], default="core_13")
+        sub.add_argument("--core", choices=CORE_COMBINATIONS, default="core_13")
         sub.add_argument("--tasks", nargs="+", choices=["ge4", "nrs", "three"],
                          default=["ge4", "nrs", "three"] if stage == "cpu" else ["ge4", "nrs"])
         sub.add_argument("--model-set", choices=["cpu", "cpu-xgb"], default="cpu-xgb")
         sub.set_defaults(reference=None)
+        if stage == "cpu":
+            sub.add_argument("--perturbation-sensitivity", action="store_true")
         if stage != "smoke":
             for name in ("manifest", "features", "dev-pids"):
                 sub.add_argument(f"--{name}", type=Path, required=True)
@@ -378,7 +390,6 @@ def cli():
         return verify(args.receipt)
     if args.stage == "cnn" and bool(args.logmel) != bool(args.logmel_index):
         parser.error("--logmel and --logmel-index must be supplied together")
-    sys.path.insert(0, os.fspath(ROOT))
     return run(args)
 
 

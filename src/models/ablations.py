@@ -10,7 +10,7 @@ from src.models.cohort import TASKS, VARIANTS, build_cohort, calibration_anchors
 from src.models.estimators import fit_oof
 from src.models.evaluation import recompute
 from src.models.folds import audit_folds, fold_version
-from src.models.panels import BREATH, PANELS
+from src.models.panels import BREATH, MODEL_PANELS, PANELS
 from src.models.run import RUN_VERSION, write_json
 
 
@@ -157,7 +157,7 @@ def cli():
     parser.add_argument("--dataset", default="tame_pain")
     parser.add_argument("--task", default="ge4", choices=TASKS)
     parser.add_argument("--variant", default="16k_full")
-    parser.add_argument("--panel", default="comb_39", choices=["core_12", "core_13", "comb_38", "comb_39"])
+    parser.add_argument("--panel", default="comb_39", choices=MODEL_PANELS)
     parser.add_argument("--calibration", default="zero", choices=["zero", "low"])
     parser.add_argument("--seed", type=int, default=42)
     experiment(parser.parse_args())

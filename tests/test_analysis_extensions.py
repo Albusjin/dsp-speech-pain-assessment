@@ -15,10 +15,25 @@ from src.models.ablations import align, calibrate
 from src.models.cohort import build_cohort, read_inputs
 from src.models.external import low_alarm
 from src.models.panels import PANELS
+from src.models.run import selected_models
 from src.models.synthetic import generate
 
 
 class AnalysisExtensions(unittest.TestCase):
+    def test_main_panel_excludes_only_perturbation_and_scopes_sensitivity(self):
+        reduced, original = PANELS["comb_37"], PANELS["comb_39"]
+        self.assertEqual(len(PANELS["core_11"]), 11)
+        self.assertEqual(len(reduced), 37)
+        self.assertEqual(set(original) - set(reduced), {"jitter_local", "shimmer_local"})
+        self.assertIn("alpha_ratio_db", reduced)
+        models = selected_models("cpu-xgb", "core_11")
+        self.assertEqual(models["m2_rf"], "comb_37")
+        self.assertEqual(models["m2_xgb"], "comb_37")
+        self.assertNotIn("m1_comb_39", models)
+        self.assertEqual(selected_models("cpu-xgb", "core_11", True), models | {"m1_comb_39": "comb_39"})
+        with self.assertRaisesRegex(ValueError, "requires core_11"):
+            selected_models("cpu", "core_13", True)
+
     def test_repeated_sentences_reduce_to_batches_and_people(self):
         data = pd.DataFrame([
             ("tame_a", "L", "warm", "1", 1, 1),
