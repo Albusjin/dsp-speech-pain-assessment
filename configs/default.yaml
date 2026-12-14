@@ -7,32 +7,62 @@ audio:
   pre_emphasis: 0.97
   frame_ms: 25.0
   hop_ms: 10.0
+  pitch_frame_ms: 60.0
   window: hamming
+  variants:
+    - 16k_full
+    - 16k_lp35
+    - 8k_lp35
+  lowpass_cutoff_hz: 3500.0
+  lowpass_stopband_hz: 4000.0
+  n_fft_by_sr:
+    16000: 512
+    8000: 256
 
 vad:
   energy_ratio_low: 0.05
   energy_ratio_high: 0.15
   min_speech_ms: 120
   min_pause_ms: 150
+  spectral_entropy_threshold: 0.85
+  noise_floor_dbfs: -55.0
 
 features:
   f0_min: 60.0
   f0_max: 500.0
   lpc_order: 18
+  lpc_order_by_sr:
+    16000: 18
+    8000: 10
   n_mels: 64
+  mel_fmin_hz: 50.0
+  mel_fmax_full_hz: 7600.0
+  mel_fmax_lp35_hz: 3500.0
   n_mfcc: 13
-  include_deltas: true
+  include_deltas: false
+  alpha_ratio_low_band_hz: [50.0, 1000.0]
+  alpha_ratio_high_band_hz: [1000.0, 3500.0]
 
 labels:
-  # 疼痛四分类规则：0=无痛, 1-3=轻度(1), 4-6=中度(2), 7-10=重度(3)
+  # 主二分类阈值：低分档 (1-3 / 0-3) vs 中高分档 (4-10)
+  binary_pain_threshold: 4.0
+  # 主三分类规则：低分(0)=[0,3]（TAME 实际为 1-3）, 中分(1)=[4,6], 高分(2)=[7,10]
+  class_3_bins:
+    low: [0, 3]
+    moderate: [4, 6]
+    high: [7, 10]
+  # 扩展四分类规则（仅中文自采含 0 分时启用）：0=无痛, 1-3=轻度(1), 4-6=中度(2), 7-10=重度(3)
   class_4_bins:
     none: [0, 0]
     mild: [1, 3]
     moderate: [4, 6]
     severe: [7, 10]
-  # 二分类阈值：pain_score >= 1 记为 1，0 分记为 0
-  binary_pain_threshold: 1
+  zh_any_pain_threshold: 1.0
+  tame_score_column: "REVISED PAIN"
+  tame_rating_utterance_id: "99999"
 
 split:
   n_folds: 5
+  inner_folds: 3
+  dev_subjects: 5
   group_by: pid
