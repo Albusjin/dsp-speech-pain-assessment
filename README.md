@@ -2,6 +2,8 @@
 
 基于 **TAME Pain** 公开语音疼痛库与**自采中文对照语音**，完成从传统数字信号处理（预加重、分帧加窗、端点检测、基频与微扰、LPC 共振峰、MFCC）到统计显著性检验、防受试者泄露机器学习与深度学习对照的完整研究。
 
+[验收结果](docs/VALIDATION_RESULTS.md) · [分析流程](docs/ANALYSIS_B.md) · [服务器运行](docs/ANALYSIS_B_SERVER.md)
+
 ## 1. 目录结构
 
 - `configs/`：全局采样率、分帧、VAD、特征与标签映射配置（`default.yaml`）
