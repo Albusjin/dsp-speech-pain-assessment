@@ -1,6 +1,9 @@
 # 数据与模型产物（大文件不上 Git）
 data/raw/
 data/processed/
+/manifest_tame.csv
+/tame_pid_summary.csv
+/dev_pids.txt
 !data/sample/.gitkeep
 outputs/
 *.wav
