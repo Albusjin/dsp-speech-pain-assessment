@@ -45,7 +45,9 @@ def calibrate(rows, columns, reference="zero"):
     eligible_conditions = ["warm"] if rows.dataset.eq("tame_pain").all() else ["baseline", "calibration"]
     condition_ok = rows.condition.isin(eligible_conditions)
     flagged = calibration_anchors(rows)
-    anchors = rows.loc[score_ok & condition_ok & flagged & ~rows.rating_copied].copy()
+    # The relaxed warm-reference protocol chooses its own low-score batches.
+    eligible = flagged if reference == "zero" else rows.rating_source.isin(["direct_block", "synthetic_direct"])
+    anchors = rows.loc[score_ok & condition_ok & eligible & ~rows.rating_copied].copy()
     anchors["trial_order"] = pd.to_numeric(anchors.trial_order, errors="raise")
     if (~np.isfinite(anchors.trial_order)).any():
         raise ValueError("A2: anchor trial_order must be finite")
@@ -58,8 +60,9 @@ def calibrate(rows, columns, reference="zero"):
     anchors = anchors.loc[anchors.pid.isin(pids)]
     sources = pd.MultiIndex.from_frame(rows[["pid", "rating_source_id"]])
     blocks = pd.MultiIndex.from_frame(rows[["pid", "rating_block_id"]])
+    reserved = flagged if reference == "zero" else rows.sample_id.isin(anchors.sample_id)
     target = rows.loc[
-        rows.pid.isin(pids) & ~flagged &
+        rows.pid.isin(pids) & ~reserved &
         ~sources.isin(pd.MultiIndex.from_frame(anchors[["pid", "rating_source_id"]])) &
         ~blocks.isin(pd.MultiIndex.from_frame(anchors[["pid", "rating_block_id"]])) &
         ~rows.recording_id.isin(anchors.recording_id) & ~rows.pcm_hash.isin(anchors.pcm_hash)
