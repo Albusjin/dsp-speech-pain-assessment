@@ -6,6 +6,8 @@ data/processed/
 /dev_pids.txt
 !data/sample/.gitkeep
 outputs/
+derived/
+tame_v1_handoff_dsp_v1/
 *.wav
 *.flac
 *.mp3
@@ -33,3 +35,4 @@ Thumbs.db
 # 含私有环境信息的本地执行方案文档（不上传公开仓库）
 docs/EXECUTION_PLAN.md
 docs/完整技术执行方案与双人协同分工表.md
+docs/GOAL_B.md
