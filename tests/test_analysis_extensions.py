@@ -73,6 +73,25 @@ class AnalysisExtensions(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "inconsistent sample"):
                 align({"original": raw, "other": altered})
 
+    def test_relaxed_calibration_selects_unflagged_warm_low_batches(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "inputs"
+            generate(root, extended=True)
+            manifest, features = read_inputs(root / "manifest.csv", root / "features.parquet")
+            rows, _ = build_cohort(manifest, features, task="ge4")
+            order = rows.groupby("pid").cumcount() + 1
+            rows = rows.assign(calibration_role="none", trial_order=order)
+            with self.assertRaisesRegex(ValueError, "no target samples"):
+                calibrate(rows, PANELS["comb_37"], "zero")
+            raw, relative, anchors = calibrate(rows, PANELS["comb_37"], "low")
+            chosen = rows.loc[rows.sample_id.isin(anchors.sample_id)]
+            self.assertTrue(chosen.condition.eq("warm").all())
+            self.assertTrue(chosen.score.between(1, 3).all())
+            self.assertTrue(anchors.groupby("pid").size().eq(2).all())
+            self.assertEqual(raw.sample_id.tolist(), relative.sample_id.tolist())
+            self.assertFalse(set(raw.rating_source_id) & set(anchors.rating_source_id))
+            self.assertFalse(set(raw.rating_block_id) & set(anchors.rating_block_id))
+
     def test_low_score_alarm_weights_people_equally(self):
         rows = pd.DataFrame({"pid": ["a", "a", "a", "b"], "y_true": [0, 0, 0, 0],
                              "y_pred": [0, 0, 1, 1]})
