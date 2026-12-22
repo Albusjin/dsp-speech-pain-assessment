@@ -1,6 +1,6 @@
 # 复现浅层语音表示与 DSP 融合
 
-想复现 **68.40%**，请使用 [v1 笔记本](../notebooks/TAME_SSL_Fusion_Colab.ipynb)，在全队列表中找 `m5_auto_pid_ridge`。想检验手工特征是否提供额外信息，请使用 [v2 笔记本](../notebooks/TAME_SSL_Fusion_Opt_v2_Colab.ipynb)。v2 还没有正式实验回执。
+想复现 **68.40%**，请使用 [v1 笔记本](../notebooks/TAME_SSL_Fusion_Colab.ipynb)，在全队列表中找 `m5_auto_pid_ridge`。想检验手工特征是否提供额外信息，请使用 [v2 笔记本](../notebooks/TAME_SSL_Fusion_Opt_v2_Colab.ipynb)。v2 已完成。固定 L0 的按人等权岭分类器加入 DSP 后提升 1.45 个百分点。详见 [65 组排名](fusion_v2_metrics.csv) 与 [配对差值](fusion_v2_contrasts.csv)。第三轮新增低通与句内特征，需要原始录音，见 [v3 复现说明](FUSION_V3.md)。
 
 ## 输入与运行
 

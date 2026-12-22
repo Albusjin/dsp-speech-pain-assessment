@@ -4,6 +4,9 @@ data/processed/
 /manifest_tame.csv
 /tame_pid_summary.csv
 /dev_pids.txt
+/dev5_blind40_pack/
+/mic1_trim_v2.zip
+/TAME_private*.zip
 !data/sample/.gitkeep
 outputs/
 derived/

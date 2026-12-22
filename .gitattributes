@@ -1,0 +1,10 @@
+# Frozen feature caches and run receipts verify the original file bytes.
+# The v3 encoder signature includes its final empty line.
+src/models/fusion_frames.py -text whitespace=cr-at-eol,-blank-at-eof
+src/models/fusion_bands.py -text whitespace=trailing-space,space-before-tab,cr-at-eol
+src/models/fusion_spectra.py -text whitespace=trailing-space,space-before-tab,cr-at-eol
+src/models/fusion_v6*.py -text whitespace=trailing-space,space-before-tab,cr-at-eol
+docs/FUSION_V6_PLAN.md -text whitespace=trailing-space,space-before-tab,cr-at-eol
+docs/FUSION_V6_FOLLOWUP.md -text whitespace=trailing-space,space-before-tab,cr-at-eol
+scripts/export_fusion_v6.py -text whitespace=trailing-space,space-before-tab,cr-at-eol
+docs/fusion_v6_*.csv text eol=crlf
