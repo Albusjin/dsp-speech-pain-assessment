@@ -3,7 +3,7 @@
 - 评估样本：`blind_001` ~ `blind_020`（共 20 句，来源：`dev_5` TAME Pain）
 - 冻结配置：`repo/configs/default.yaml`（`config_hash = 186c3ca296fc`，`variant_id = 16k_full`）
 - 对齐规则：严格按 `vad_segment`（25 ms 窗 / 10 ms 帧移）与 `extract_yin_f0`（60 ms 窗 / 10 ms 帧移）真实返回的 `frame_centers_sec` 与人工标注区间 `[start_sec, end_sec]` 对齐。
-- 可视化总览：![dev_5 20 句盲标评测图](figures/fig_blind20_eval.png)
+- 公开版仅列汇总值。含样本编号、评分和单句轨迹的图表留在本地。
 
 ## 1. 双人盲标一致性（A vs B，20 句）
 
@@ -16,14 +16,6 @@
 
 - 起点差 `|A_start - B_start|`：中位数 **10.8 ms**，均值 **12.3 ms**，P90 **19.1 ms**，最大 **35.3 ms**
 - 终点差 `|A_end - B_end|`：中位数 **270.1 ms**，均值 **231.4 ms**，P90 **436.1 ms**，最大 **476.0 ms**
-
-分歧最大的前 3 句（按 `max(|Δstart|, |Δend|)` 排序）：
-
-| 排名 | blind_id | sample_id | pain | |Δstart| (ms) | |Δend| (ms) | max(|Δ|) (ms) |
-|---:|---|---|---:|---:|---:|---:|
-| 1 | `blind_010` | `tame_p79665.LC.17.163` | 5 | 8.8 | 476.0 | 476.0 |
-| 2 | `blind_009` | `tame_p79665.RW.10.182` | 1 | 16.4 | 446.5 | 446.5 |
-| 3 | `blind_011` | `tame_p11085.LC.15.65` | 4 | 9.2 | 434.9 | 434.9 |
 
 ## 2. 手写 VAD 相对人工金标准评测
 
@@ -76,10 +68,5 @@
 | 0.25 |  | 1363 | 46 | 786 | 2161 | 0.9674 | 0.6342 | **0.7662** |
 | 0.30 |  | 1456 | 72 | 693 | 2135 | 0.9529 | 0.6775 | **0.7919** |
 | 0.35 |  | 1541 | 103 | 608 | 2104 | 0.9373 | 0.7171 | **0.8125** |
-
-## 4. 典型案例选取
-
-- 高一致示例：`blind_017`
-- 典型漏检示例：`blind_007`
 
 逐句明细与汇总 JSON 保存在本地派生目录 `derived/dev5_blind40/eval_results/`（`per_utterance_metrics.csv`、`blind20_eval_summary.json`，按仓库规范不入 Git）。

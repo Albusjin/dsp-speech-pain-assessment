@@ -8,6 +8,17 @@
 
 ![全集、冷水与人内排序并列比较](figures/fusion_v6.png)
 
+## 第六轮导出表的读法
+
+- 主模型 clean_stack 在 full 的 **condition_confounded_within_auc = 0.7805318**，按人比较两档疼痛，包含跨水温配对。区间列为同名前缀加 _lo 和 _hi。cold 行只填 **within_auc = 0.5173398**，限冷水双档 20 人，区间仍用 auc_lo 和 auc_hi。空白单元格表示指标不适用，配对差值表的 metric 同步区分两类。两者均按人等权，均以疼痛档为标签。
+- [条件诊断](fusion_v6_diagnostics.csv)另用水温作标签。condition_auc 在全集按人反频率加权后合并计算，low_condition_auc 只在低分档逐人比较冷暖并等权平均。主模型分别为 0.7290 和 0.8007。[统一结果表](CANONICAL_RESULTS.md)的低分冷暖列采用后者。
+
+## 整句 RMS 的用途
+
+[fusion_v6_dsp.py](../src/models/fusion_v6_dsp.py) 中的 `db(p/np.mean(x*x))` 以去直流整句均方作分母，相当于先除以整句 RMS 再算功率谱。保留这条路径作为冻结的历史对照，便于复现，未改写缓存或模型。silence、bottom、low、voice、raw_voice、floor、sub 等含此尺度。输出 relative 是语音候选与低能量帧的均值差，在未触发功率下限时共同 dB 偏移抵消。
+
+主模型固定为 clean40、shape40 与 lp_ssl。前两路由谱减后逐帧归一得到，不读取上述整句均方分母。only_0 则取第五轮 quiet 的最低 16 带，另有整句 RMS 归一化。A 在高通低频分支的 PID Ridge 对照上测得的音量误报差变化，不能直接外推到第六轮主模型。
+
 ## 预先确定的比较
 
 采用 [第五轮](FUSION_V5.md) 的 TAME 英语朗读、修订 NRS 和冻结划分。51 人 3,944 句中排除开发组 5 人 402 句，保留 46 人 3,542 句。NRS 1–3 为低分、4–10 为中高分。冷水子集保留同一人在冷水下两档均有记录的 20 人，262 句低分、510 句中高分。全集和冷水均使用同一折外分数与阈值。

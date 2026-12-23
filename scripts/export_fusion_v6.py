@@ -36,6 +36,10 @@ def within(g):
 
 
 def metrics(data, label, refs=REF):
+    # Both rank pain within person. Only the full cohort mixes water conditions.
+    require(label in ("full", "cold"), "unknown cohort")
+    auc_key = "condition_confounded_within_auc" if label == "full" else "within_auc"
+    ci_key = auc_key if label == "full" else "auc"
     records, comparisons, samples = [], [], {}
     n = data.pid.nunique()
     boots = draw(n)
@@ -52,12 +56,12 @@ def metrics(data, label, refs=REF):
         records.append(dict(cohort=label, model=k, n_pids=n, n=len(g), n_high=int(g.y_true.sum()),
                             BA=ba, BA_lo=b_lo, BA_hi=b_hi, accuracy=100*g.y_pred.eq(g.y_true).mean(),
                             FPR=100*fp/(tn+fp), FNR=100*fn/(tp+fn),
-                            within_n=len(auc), within_auc=auc.mean(), auc_lo=u_lo, auc_hi=u_hi))
+                            within_n=len(auc), **{auc_key: auc.mean(), ci_key+"_lo": u_lo, ci_key+"_hi": u_hi}))
     for base in refs:
         for name in samples:
             if name == base:
                 continue
-            for j, key in enumerate(("BA_pp", "within_auc")):
+            for j, key in enumerate(("BA_pp", auc_key)):
                 p, a = samples[name][j]
                 q, b = samples[base][j]
                 lo, hi = interval(a-b)
@@ -193,7 +197,7 @@ def main():
         pd.DataFrame(records).to_csv(dest, index=False, float_format="%.7f")
         info["artifacts"][dest.name] = sha(dest)
     write_json(ROOT/"audit.json", info)
-    print(results[["BA", "within_auc"]].unstack(0).round(4).to_string())
+    print(results[["BA", "condition_confounded_within_auc", "within_auc"]].round(4).to_string())
 
 
 if __name__ == "__main__":

@@ -39,3 +39,7 @@ Thumbs.db
 docs/EXECUTION_PLAN.md
 docs/完整技术执行方案与双人协同分工表.md
 docs/GOAL_B.md
+
+# Local figures include per-recording or per-participant identifiers.
+/docs/figures/fig_blind20_eval.png
+/docs/figures/fig_error_pid_and_prompt.png

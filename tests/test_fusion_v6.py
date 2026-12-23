@@ -6,9 +6,34 @@ from threadpoolctl import threadpool_limits
 
 from src.models import fusion_v6 as run, fusion_v6_lines as lines
 from src.models.fusion_v6_dsp import features
+from scripts.export_fusion_v6 import metrics
 
 
 class SixthRound(unittest.TestCase):
+    def test_pain_auc_columns_and_contrasts_are_cohort_specific(self):
+        data = pd.DataFrame(dict(pid=[1, 1, 2, 2]*2, y_true=[0, 1]*4,
+                                 y_pred=[0, 1]*2+[1, 0]*2, model=["a"]*4+["b"]*4,
+                                 decision_score=[-.1, .1]*2+[.1, -.1]*2))
+        full = "condition_confounded_within_auc"
+        for cohort, field, prefix, other in [("full", full, full, "within_auc"),
+                                              ("cold", "within_auc", "auc", full)]:
+            rows, contrasts = metrics(data, cohort, refs=("a",))
+            self.assertEqual([r[field] for r in rows], [1., 0.])
+            self.assertTrue(all(other not in r for r in rows))
+            self.assertEqual((rows[0][prefix+"_lo"], rows[0][prefix+"_hi"]), (1., 1.))
+            self.assertEqual([c["metric"] for c in contrasts], ["BA_pp", field])
+            self.assertEqual(contrasts[1]["delta"], -1.)
+        with self.assertRaises(ValueError):
+            metrics(data, "unknown")
+
+    def test_primary_dsp_uses_frame_normalized_features(self):
+        self.assertEqual(run.CLEAN, ("clean40", "shape40", "lp_ssl"))
+        x = np.random.default_rng(42).normal(size=16000)
+        a, b = features(x), features(2*x)
+        np.testing.assert_allclose(a["relative"], a["voice"]-a["low"])
+        np.testing.assert_allclose(a["low"], b["low"], atol=1e-9)
+        np.testing.assert_allclose(b["absolute"]-a["absolute"], 20*np.log10(2), atol=1e-9)
+
     def test_spectral_controls(self):
         t = np.arange(32000)/16000
         x = .24*np.sin(2*np.pi*147*t)+.03*np.sin(2*np.pi*750*t)
