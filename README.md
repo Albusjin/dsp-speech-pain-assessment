@@ -107,7 +107,7 @@ python -B -m src.models.fusion_opt --smoke --output outputs/check-fusion-v2
 
 **A/B 协作进度**
 
-- **A 侧**已交付三路特征。下一步核验开发组 40 句的语音端点和浊音段，准备中文固定句与元音重测数据。
+- **A 侧**已交付三路特征，并已完成开发组 20 句双人盲标评估（[报告](docs/BLIND20_EVAL_REPORT.md)）、46 人深度错误分析（[报告](docs/ERROR_ANALYSIS_SUMMARY.md)）、17 组架构原型实验 A–D（[报告](docs/ARCH_PROTO_ABCD_SUMMARY.md)）及 B 侧 DSP 重设计交接包的对抗审计（[报告](docs/HANDOFF_INTERROGATE_AUDIT.md)）。下一步在开发组核查原版呼吸/微扰算子缺失漏斗，并准备中文固定句与元音重测数据。
 - **B 侧**已完成六轮融合与条件诊断，下一步为跨录音环境复验与答辩材料整理。
 - **共同任务**为独立复听 24 句错例与对照，双方提交记录后再揭盲。
 
