@@ -6,9 +6,11 @@
 
 项目以医院电话初筛为研究动机。现有证据来自 TAME Pain 受控英文朗读，真实电话、自由对话和临床筛查效能仍待验证。
 
-[研究目标与实验台账](docs/PROJECT_LEDGER.md) · [验收结果](docs/VALIDATION_RESULTS.md) · [分析流程](docs/ANALYSIS_B.md) · [服务器运行](docs/ANALYSIS_B_SERVER.md)
+[研究目标与实验台账](docs/PROJECT_LEDGER.md) · [**Canonical 正式结果总表**](docs/CANONICAL_RESULTS.md) · [验收结果](docs/VALIDATION_RESULTS.md) · [分析流程](docs/ANALYSIS_B.md) · [服务器运行](docs/ANALYSIS_B_SERVER.md)
 
 ## 最新进展与准确率排名
+
+> **统一口径提示（2026-12-23 多方评审修订）**：TAME 评估队列（46 人 / 3,542 句）存在强烈的冷/温水条件混杂（条件 Oracle BA = **93.50%**；纯冷水单 session 双类集仅 **20 人 / 33 sessions / 645 句**，且单 session 内句序 `trial_order → target` AUROC 已达 **0.7111**）。下文第五、六轮及交接包中 **>70%（71.94%–72.96%）的结果经审计已确认为条件/环境捷径探测器，不作为“最佳疼痛模型”**；完整分层主榜与唯一 ID 对照请以 [**Canonical 正式结果总表**](docs/CANONICAL_RESULTS.md) 为准。
 
 **第六轮定位到与冷热水条件相关的低频线索。** 只取低能量帧 0–500 Hz，探索性全集 BA 达 72.96%，冷水 BA 仅 53.63%，冷水人内 AUROC 为 0.493。预先确定的谱减 DSP 与低通 L0 融合得到全集 68.07%、冷水 59.98%、冷水人内 0.517。相比单独低通 L0，全集增益为 1.38 个百分点，按人配对 95% 区间 [−0.61, 3.34]。单一窄带滤波未消除条件差异。
 
