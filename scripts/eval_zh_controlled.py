@@ -267,7 +267,7 @@ def render_zh_figure(
     ax0.axhline(61.86, color="#2B4C7E", ls=":", lw=1.1, label="TAME 纯冷水上限 (61.9%)")
     ax0.set_xticks(x)
     ax0.set_xticklabels([lbl for _, lbl in protos], fontsize=8.5)
-    ax0.set_ylim(28, 71)
+    ax0.set_ylim(15, 80)
     ax0.set_ylabel("按人等权平衡准确率 BA (%)", fontsize=9.5)
     ax0.set_title("(a) 跨语种直测 vs 中文留一法与无标签 CMS 校准", fontsize=10.5, fontweight="bold", pad=8)
     ax0.legend(loc="upper left", fontsize=7.3, ncol=2, frameon=True, facecolor="white", framealpha=0.92)
