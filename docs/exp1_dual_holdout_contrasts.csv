@@ -1,0 +1,12 @@
+contrast,ref,cmp,diff_pp,ci_low_pp,ci_high_pp
+16k_full comb_37: Dual - Std,16k_full__comb_37__std_5fold_pid,16k_full__comb_37__dual_5x5_pid_prompt,-0.6430198165220613,-1.8311781528772206,0.5526940854467981
+16k_full comb_37: Dual - MatchedN,16k_full__comb_37__matched_n_pid,16k_full__comb_37__dual_5x5_pid_prompt,-0.53097806354927,-1.7281820184877716,0.6761288753552389
+16k_full comb_37: MatchedN - Std,16k_full__comb_37__std_5fold_pid,16k_full__comb_37__matched_n_pid,-0.11204175297279129,-1.332142304970212,1.1384884570703542
+16k_lp35 comb_37: Dual - Std,16k_lp35__comb_37__std_5fold_pid,16k_lp35__comb_37__dual_5x5_pid_prompt,-0.15584151166481153,-0.9401417324778977,0.5730470394324808
+16k_lp35 comb_37: Dual - MatchedN,16k_lp35__comb_37__matched_n_pid,16k_lp35__comb_37__dual_5x5_pid_prompt,-0.5894601740311867,-1.676213029142588,0.47101812526353326
+8k_lp35 comb_37: Dual - Std,8k_lp35__comb_37__std_5fold_pid,8k_lp35__comb_37__dual_5x5_pid_prompt,-0.23363198102371863,-1.1896615551448169,0.755985289787458
+8k_lp35 comb_37: Dual - MatchedN,8k_lp35__comb_37__matched_n_pid,8k_lp35__comb_37__dual_5x5_pid_prompt,-0.32927338717931853,-1.2360444526276322,0.5307130899398884
+Dual 5x5: 8k_lp35 - 16k_full,16k_full__comb_37__dual_5x5_pid_prompt,8k_lp35__comb_37__dual_5x5_pid_prompt,3.6017551902209233,0.8793386968001877,6.001766593100929
+Dual 5x5: 16k_lp35 - 16k_full,16k_full__comb_37__dual_5x5_pid_prompt,16k_lp35__comb_37__dual_5x5_pid_prompt,3.3981368579880877,0.429831608763264,5.975690951903636
+16k_full core_11: Dual - Std,16k_full__core_11__std_5fold_pid,16k_full__core_11__dual_5x5_pid_prompt,-0.4207375220390941,-2.7903677039974175,2.022500047860999
+16k_full mfcc_26: Dual - Std,16k_full__mfcc_26__std_5fold_pid,16k_full__mfcc_26__dual_5x5_pid_prompt,-1.067797062018483,-2.3881795764413427,0.35620065554265556

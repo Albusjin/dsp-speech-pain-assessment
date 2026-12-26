@@ -14,6 +14,7 @@ tame_v1_handoff_dsp_v1/
 *.wav
 *.flac
 *.mp3
+*.m4a
 *.parquet
 *.pt
 *.pth

@@ -6,7 +6,7 @@
 
 项目以医院电话初筛为研究动机。现有证据来自 TAME Pain 受控英文朗读，真实电话、自由对话和临床筛查效能仍待验证。
 
-[研究目标与实验台账](docs/PROJECT_LEDGER.md) · [**Canonical 正式结果总表**](docs/CANONICAL_RESULTS.md) · [验收结果](docs/VALIDATION_RESULTS.md) · [分析流程](docs/ANALYSIS_B.md) · [服务器运行](docs/ANALYSIS_B_SERVER.md)
+[研究目标与实验台账](docs/PROJECT_LEDGER.md) · [**Canonical 正式结果总表**](docs/CANONICAL_RESULTS.md) · [验收结果](docs/VALIDATION_RESULTS.md) · [分析流程](docs/ANALYSIS_B.md) · [服务器运行](docs/ANALYSIS_B_SERVER.md) · [零采集 DSP 补充实验](docs/BONUS_DSP_EXPERIMENTS.md) · [中文受控外测汇总](docs/zh_controlled_metrics.csv)
 
 ## 如何解读实验成绩
 
