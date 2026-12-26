@@ -22,7 +22,7 @@
 | 深度错误分析与架构原型 A–D | 已归档（探索性） | 46 人个体/性别/音量/句本分层分析（从全带到 8 kHz 低通版，男女 BA 差由 7.23 降至 3.83 pp；8k 降采样仅 +0.28 pp）；17 组探索性原型（`D1a` 残差去混杂将音量偏斜从 +49.8 pp 压至 +21.8 pp，本轮 ASP 与 LoRA 未优于 B3）。[错误分析](ERROR_ANALYSIS_SUMMARY.md) · [架构原型](ARCH_PROTO_ABCD_SUMMARY.md) |
 | DSP 交接包与条件诊断 | B 侧已核验 | A 侧只训水温得到 72.74% 疼痛 BA，说明有显著混杂风险。RMS 影响依赖模型和分组。七路加 10 组旧特征的 50 次融合中，新增权重均小于 1e−15，逐句判决未变。[权重](dsp_ablation_weights.csv) · [交接复核](DSP_A_HANDOFF.md) · [A 侧审计](HANDOFF_INTERROGATE_AUDIT.md) |
 | 句序诊断 | 已复算 | 纯冷水单 session 双档 20 人、33 个 session、645 句。句序 AUROC 按 session 平均 0.7111，按人平均 0.6992。与历史冷水 772 句分列。[汇总](session_order.csv) |
-| 中文外测 | 受控小样本已完成（探索性） | 7 名独立受试者、84 句（元音 /a:/ 42 + 固定句 42，AB/BA 交叉），已匿名为 `zh_s01–zh_s07`。冻结英文 M1 直测 BA 21–50%；中文内部 LOSO + 会话 CMS 后 comb_37 元音 61.90%、朗读句 59.52%。样本小，不作正式外测结论。[汇总](zh_controlled_metrics.csv) · [图](figures/fig_zh_controlled_eval.png) · 原始 ≥10 人正式集要求仍保留 |
+| 中文外测 | 受控小样本已完成（探索性） | 8 名独立受试者、96 句（元音 `/a:/` 48 + 固定句 48，`4A + 4B` 顺序精确平衡，`order_AUC = 0.500`），已匿名为 `zh_s01–zh_s08`。冻结英文 M1 直测 BA 37.5%–52.1%；中文内部 LOSO + 会话 CMS 后元音 `comb_37` 62.50%、短句 `core_11` 60.42%。样本小，不作正式外测结论。[报告](ZH_CONTROLLED_REPORT.md) · [汇总](zh_controlled_metrics.csv) · [图](figures/fig_zh_controlled_eval.png) · 原始 ≥10 人正式集要求仍保留 |
 | 中文外测（原计划） | 试采完成，正式集待 A 交付 | 已完成 2 轮真机试采（提示电平敏感性与 V5 跨环境风险，产物归档于 `derived/pilot_zh/`，不作正式外测）；正式集需满足 16 kHz WAV、固定句本随机序、音量配平、≥10 人。保留冻结 M1 一次性评分，只有低分时报告误报率、特异度与人数，灵敏度记 NA |
 | 电话信道与自然对话 | 模拟信道已完成，真实通话待验证 | 模拟 PSTN 300–3400 Hz + G.711 + 粉红噪压力测试已完成，录音室模型直接部署跌至约 49.6%，同信道重训 53.4–55.3%。[补充实验](BONUS_DSP_EXPERIMENTS.md)。真实通话泛化需独立通话数据 |
 

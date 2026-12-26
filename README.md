@@ -111,7 +111,7 @@ python -B -m src.models.fusion_opt --smoke --output outputs/check-fusion-v2
 
 **A/B 协作进度**
 
-- **A 侧**已交付三路特征，并已完成开发组 20 句双人盲标评估（[报告](docs/BLIND20_EVAL_REPORT.md)）、46 人深度错误分析（[报告](docs/ERROR_ANALYSIS_SUMMARY.md)）、17 组架构原型实验 A–D（[报告](docs/ARCH_PROTO_ABCD_SUMMARY.md)）及 B 侧 DSP 重设计交接包的对抗审计（[报告](docs/HANDOFF_INTERROGATE_AUDIT.md)）。下一步在开发组核查原版呼吸/微扰算子缺失漏斗，并准备中文固定句与元音重测数据。
+- **A 侧**已交付三路特征，并已完成开发组 20 句双人盲标评估（[报告](docs/BLIND20_EVAL_REPORT.md)）、46 人深度错误分析（[报告](docs/ERROR_ANALYSIS_SUMMARY.md)）、17 组架构原型实验 A–D（[报告](docs/ARCH_PROTO_ABCD_SUMMARY.md)）、B 侧 DSP 重设计交接包对抗审计（[报告](docs/HANDOFF_INTERROGATE_AUDIT.md)）、三项补充 DSP 验证（`5×5` 说话人×句本双留出、Welch 功率谱与 7 路滤波干预、PSTN 电话信道压力测试，[报告](docs/BONUS_DSP_EXPERIMENTS.md)）以及 **8 名独立受试者（`4A + 4B = 96` 段）中文受控小样本实验与三路特征包导出**（[报告](docs/ZH_CONTROLLED_REPORT.md)）。
 - **B 侧**已归档前六轮融合结果，补充高通七路分支消融及同一 session 内的句序诊断。后续需控制评分批次和时间趋势，复验跨环境表现。
 - **共同任务**为独立复听 24 句错例与对照，双方提交记录后再揭盲。
 

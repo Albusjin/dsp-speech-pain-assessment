@@ -167,9 +167,15 @@ def parse_raw_filename(p: Path) -> dict:
     parts = clean_stem.split()
     grp = parts[0].upper()
     person_key = parts[1].lower()
-    gender = "M" if parts[2] == "男" else "F"
-    pain_score = float(parts[3])
-    stim_raw = parts[4]
+    # Flexibly parse gender ("男"/"女") and numeric pain score regardless of token order (e.g. "女 4" or "4 女")
+    gender = "M"
+    pain_score = 4.0
+    stim_raw = parts[-1]
+    for tok in parts[2:]:
+        if tok in ("男", "女"):
+            gender = "M" if tok == "男" else "F"
+        elif re.match(r"^\d+(\.\d+)?$", tok):
+            pain_score = float(tok)
     stim = "clip" if stim_raw.startswith("夹") else ("ice_water" if "冰" in stim_raw else stim_raw)
     return {
         "group_order": grp,
@@ -241,7 +247,7 @@ def render_zh_figure(
         ("loso_cms", "中文内部LOSO\n(+会话CMS)"),
     ]
     x = np.arange(len(protos))
-    width = 0.19
+    width = 0.205
     series_cfg = [
         ("vowel_a", "core_13", "元音 /a:/ · core_13", "#5B8E7D"),
         ("vowel_a", "comb_37", "元音 /a:/ · comb_37", "#1F7A8C"),
@@ -258,10 +264,10 @@ def render_zh_figure(
             ]
             vals.append(float(m["ba_pct"].iloc[0]))
         offset = (k - 1.5) * width
-        bars = ax0.bar(x + offset, vals, width=width * 0.92, label=label, color=color, edgecolor="white", linewidth=0.6)
+        bars = ax0.bar(x + offset, vals, width=width * 0.88, label=label, color=color, edgecolor="white", linewidth=0.6)
         for b, v in zip(bars, vals):
-            if v >= 58.0 or k in (1, 3):
-                ax0.text(b.get_x() + b.get_width() / 2, v + 0.8, f"{v:.1f}", ha="center", va="bottom", fontsize=7.2, fontweight="bold", color="#222222")
+            ax0.text(b.get_x() + b.get_width() / 2, v + 0.65, f"{v:.0f}" if abs(v - round(v)) < 0.06 else f"{v:.1f}",
+                     ha="center", va="bottom", fontsize=6.3, fontweight="bold", color="#222222")
 
     ax0.axhline(50.0, color="#666666", ls="--", lw=1.0, label="随机基线 (50.0%)")
     ax0.axhline(61.86, color="#2B4C7E", ls=":", lw=1.1, label="TAME 纯冷水上限 (61.9%)")
@@ -292,24 +298,27 @@ def render_zh_figure(
     ax1.barh(y_pos - 0.18, hnr_shifts, height=0.34, color="#1F7A8C", alpha=0.88, label="元音 /a:/ ΔHNR (dB)")
     ax1.barh(y_pos + 0.18, [r * 3.0 for r in rate_shifts], height=0.34, color="#D97B1F", alpha=0.88, label="朗读句 Δ语速 (×3)")
     ax1.axvline(0.0, color="#333333", lw=0.9)
+    ax1.set_xlim(-5.4, 4.9)
     ax1.set_yticks(y_pos)
     ax1.set_yticklabels(short_labels, fontsize=8.5)
     ax1.invert_yaxis()
     ax1.set_xlabel("受试者内偏移 (Pain − Normal)", fontsize=9.5)
-    ax1.set_title("(b) 7 名独立受试者声门 HNR 与朗读语速偏移", fontsize=10.5, fontweight="bold", pad=8)
-    ax1.legend(loc="lower left", fontsize=7.8, frameon=True, facecolor="white")
+    ax1.set_title(f"(b) {len(pids)} 名独立受试者声门 HNR 与朗读语速偏移", fontsize=10.5, fontweight="bold", pad=8)
+    ax1.legend(loc="upper right", fontsize=7.4, frameon=True, facecolor="white", framealpha=0.95)
     ax1.grid(axis="x", alpha=0.25, linestyle="--")
     if len(crossover_df) > 0:
         ax1.text(
-            0.03, 0.22,
-            "S01 同人 AB/BA 正反交叉验证:\n"
-            "• /a:/ ΔF0: A +0.32 / B +0.43 st (同向)\n"
-            "• /a:/ ΔHNR: A −0.26 / B −2.45 dB (同向)\n"
-            "• 句子 Δ语速: A −0.03 / B −0.28 (同向)\n"
-            "• /a:/ ΔRMS: A +0.35 / B −1.32 dB (反向)",
+            0.97, 0.04,
+            "S01 正反交叉:\n"
+            "/a:/ ΔF0: +0.32/+0.43\n"
+            "/a:/ ΔHNR: −0.26/−2.45\n"
+            "句 Δ语速: −0.03/−0.28\n"
+            "/a:/ ΔRMS: +0.35/−1.32(反)",
             transform=ax1.transAxes,
-            fontsize=7.3,
-            bbox=dict(boxstyle="round,pad=0.35", facecolor="#FFF8E7", edgecolor="#D9A441", alpha=0.95),
+            fontsize=6.6,
+            ha="right",
+            va="bottom",
+            bbox=dict(boxstyle="round,pad=0.28", facecolor="#FFF8E7", edgecolor="#D9A441", alpha=0.95),
         )
 
     # --- Panel C: Why Frozen Raw M1 Fails vs Session CMS Rescue ---
@@ -360,9 +369,25 @@ def main() -> None:
     parser.add_argument("--tame-derived", type=Path, default=PROJECT_ROOT / "derived" / "tame_v1")
     parser.add_argument("--tame-run-dir", type=Path, default=PROJECT_ROOT / "derived" / "runs" / "real_tame_v1" / "cpu" / "ge4")
     parser.add_argument("--docs-dir", type=Path, default=REPO_ROOT / "docs")
+    parser.add_argument("--plot-only", action="store_true", help="Re-render figure from existing manifest_zh.csv and features.parquet")
     args = parser.parse_args()
 
     out_dir: Path = args.out_dir
+    if args.plot_only and (out_dir / "manifest_zh.csv").exists():
+        mdf = pd.read_csv(out_dir / "manifest_zh.csv")
+        vdf = pd.read_parquet(out_dir / "16k_full" / "features.parquet")
+        full_16k = mdf.merge(vdf.drop(columns=["pid", "dataset"], errors="ignore"), on="sample_id")
+        prim = full_16k[full_16k["is_primary_cohort"]].reset_index(drop=True)
+        tame_16k = load_tame_frozen_cohort(args.tame_derived, args.tame_run_dir, "16k_full")
+        metrics_df = pd.read_csv(args.docs_dir / "zh_controlled_metrics.csv")
+        crossover_df = pd.read_csv(args.docs_dir / "zh_controlled_crossover.csv")
+        fig_paths = [
+            args.docs_dir / "figures" / "fig_zh_controlled_eval.png",
+            PROJECT_ROOT / "reports" / "figures" / "fig_zh_controlled_eval.png",
+        ]
+        render_zh_figure(metrics_df, prim, crossover_df, tame_16k, fig_paths)
+        print("Re-rendered fig_zh_controlled_eval.png cleanly.")
+        return
     wav_dir = out_dir / "wav16k_full"
     seg_dir = out_dir / "segments_16k"
     seg_dir.mkdir(parents=True, exist_ok=True)
