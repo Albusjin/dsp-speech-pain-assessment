@@ -10,6 +10,20 @@
 
 ## 最新进展与准确率排名
 
+**第十轮完成纯冷水训练与测试。** 在冷水双档 20 人、772 句上，加入六组手工频谱后，人内 AUROC 从 0.5326 变为 0.5099，配对差值 −0.0227 [−0.0778, +0.0335]，未证实改善。只训练区分冷暖的 16 维分类器，映射到疼痛任务后全集 BA 达 72.10%，去首尾后仍为 72.02%。混合条件分类成绩不能直接解释为识别个人疼痛变化的能力。
+
+[第十轮报告](docs/FUSION_V10.md) · [主比较图](docs/figures/fusion_v10.png) · [同人频谱差](docs/figures/fusion_v10_bands.png) · [25 组结果](docs/fusion_v10_metrics.csv) · [更新后的课程报告](docs/FUSION_REPORT.md)
+
+**第九轮完成 400 次新拟合。** 七路加入单层 LoRA 后，冷水人内 AUROC 从 0.5263 降至 0.5210，配对差值 −0.00527 [−0.01117, −0.00021]。探索性最高全集 BA 为 **73.02%**，普通准确率为 **72.19%**。相对七路的 BA 差值 +0.46 个百分点 [−0.58, +1.46]。双层网络加入整句 DSP 后，十组同种子对照的全集 BA 均上升，冷水人内排序均下降。继续保留第七轮高通七路作为研究参考。
+
+[第九轮报告](docs/FUSION_V9.md) · [五种子对照图](docs/figures/fusion_v9.png) · [全部成绩](docs/fusion_v9_metrics.csv) · [配对区间](docs/fusion_v9_contrasts.csv)
+
+**第八轮浅层微调已完成。** LoRA 加入逐帧 DSP 后，冷水人内 AUROC 从 0.4928 变为 0.4981，配对差值 +0.0053 [−0.0186, 0.0275]，未证实改善。八组最高全集 BA 为 63.59%。[正式结果与复现](docs/FUSION_V8.md)
+
+**第七轮对两类特征施加相同波形处理。** 150 Hz 高通后，纯 Wav2Vec2 L0 全集 BA 为 64.57%，加入六组手工频谱得到 **72.56%**（普通准确率 71.60%），配对增益 +7.99 个百分点 [4.61, 11.11]。与原波形同结构七路相比为 +0.55 个百分点 [−0.82, 2.07]。冷水 BA 60.82%，冷水人内 AUROC 0.526。低分人内冷暖 AUROC 仍达 0.854，尚未排除条件混杂。
+
+[课程研究报告](docs/FUSION_REPORT.md) · [第七轮结果](docs/FUSION_V7.md) · [预先确定的方案](docs/FUSION_V7_PLAN.md) · [波形对照图](docs/figures/fusion_v7.png) · [信道及条件图](docs/figures/fusion_v7_checks.png) · [全部成绩](docs/fusion_v7_metrics.csv) · [配对差值](docs/fusion_v7_contrasts.csv)
+
 **第六轮定位到与冷热水条件相关的低频线索。** 只取低能量帧 0–500 Hz，探索性全集 BA 达 72.96%，冷水 BA 仅 53.63%，冷水人内 AUROC 为 0.493。预先确定的谱减 DSP 与低通 L0 融合得到全集 68.07%、冷水 59.98%、冷水人内 0.517。相比单独低通 L0，全集增益为 1.38 个百分点，按人配对 95% 区间 [−0.61, 3.34]。单一窄带滤波未消除条件差异。
 
 [第六轮完整报告与复现](docs/FUSION_V6.md) · [主实验计划](docs/FUSION_V6_PLAN.md) · [三项指标图](docs/figures/fusion_v6.png) · [冷热水诊断图](docs/figures/fusion_v6_conditions.png) · [全部成绩](docs/fusion_v6_metrics.csv) · [配对区间](docs/fusion_v6_contrasts.csv)
@@ -60,6 +74,9 @@
 | 核岭与有序学习 | [本地复现 v4](docs/FUSION_V4.md) | 使用第三轮缓存，比较核函数和有序学习方案 |
 | 频谱融合 | [本地复现 v5](docs/FUSION_V5.md) | 六组手工特征、八路融合、句本留出及纯 DSP 演示 |
 | 混杂排查 | [本地复现 v6](docs/FUSION_V6.md) | 频带消融、谱减、窄带对照、冷水人内排序及配对区间 |
+| 共同波形干预 | [本地复现 v7](docs/FUSION_V7_REPRO.md) | 六种新波形、发声参数、固定模型压力测试和独立冷暖分类 |
+| 浅层微调与逐帧 DSP | [Colab v8.0.0](notebooks/TAME_Fusion_v8_0_0_Colab.ipynb) · [运行说明](docs/FUSION_V8.md) | 八组完成，主比较冷水人内 AUROC 变化 +0.0053，95% 区间跨零 |
+| 神经分支与同人排序 | [Colab v9.0.0](notebooks/TAME_Fusion_v9_0_0_Colab.ipynb) · [运行与验收](docs/FUSION_V9.md) | 五个种子、38 项结果，主比较未支持加入 LoRA |
 
 授权成员把冻结输入包和两份原始逐层缓存放到各自的 [Drive 目录](docs/FUSION.md#输入与运行)，打开对应笔记本，选择「全部运行」。前两轮 CPU 即可，无需重提特征。第三轮会重提帧级表示。若 Colab 无权访问仓库，可从 [notebooks](notebooks/) 下载对应文件后在 Colab 打开。
 
@@ -108,7 +125,7 @@ python -B -m src.models.fusion_opt --smoke --output outputs/check-fusion-v2
 **A/B 协作进度**
 
 - **A 侧**已交付三路特征。下一步核验开发组 40 句的语音端点和浊音段，准备中文固定句与元音重测数据。
-- **B 侧**已完成六轮融合与条件诊断，下一步为跨录音环境复验与答辩材料整理。
+- **B 侧**已完成九轮融合与条件诊断，下一步为跨录音环境复验与答辩材料整理。
 - **共同任务**为独立复听 24 句错例与对照，双方提交记录后再揭盲。
 
 ## 1. 目录结构

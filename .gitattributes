@@ -8,3 +8,12 @@ docs/FUSION_V6_PLAN.md -text whitespace=trailing-space,space-before-tab,cr-at-eo
 docs/FUSION_V6_FOLLOWUP.md -text whitespace=trailing-space,space-before-tab,cr-at-eol
 scripts/export_fusion_v6.py -text whitespace=trailing-space,space-before-tab,cr-at-eol
 docs/fusion_v6_*.csv text eol=crlf
+src/models/fusion_v7*.py -text whitespace=trailing-space,space-before-tab,cr-at-eol
+docs/FUSION_V7_PLAN.md -text whitespace=trailing-space,space-before-tab,cr-at-eol
+docs/FUSION_V7_CHECKS.md -text whitespace=trailing-space,space-before-tab,cr-at-eol
+scripts/export_fusion_v7*.py -text whitespace=trailing-space,space-before-tab,cr-at-eol
+docs/fusion_v7_*.csv text eol=crlf
+src/models/fusion_v10.py -text
+docs/FUSION_V10_PLAN.md -text
+docs/FUSION_V10_FOLLOWUP.md -text
+docs/fusion_v10_*.csv text eol=crlf
