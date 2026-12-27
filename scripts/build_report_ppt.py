@@ -483,9 +483,9 @@ def build_deck() -> None:
     s5 = prs.slides.add_slide(blank)
     add_chrome(
         s5, 5, 0,
-        "算子质量把关：数值对齐、双人盲标与阈值旁路复验",
+        "算子精度核验：数值对齐、双人盲标与旁路测试",
         "谢明睿",
-        "在冻结开发组（5 人 402 句 + 20 句双人盲标）上客观披露算子精度与局限，不做选择性隐瞒",
+        "在 5 人开发组（402 句 + 20 句双人盲标）上对标 Praat / librosa，检查各算子误差与漏检影响",
     )
     place_image(s5, "fig3_praat_validation_and_3sr.png", 0.62, 1.66, 7.55, 4.92, framed=True)
     stack_three_cards(s5, 8.38, 1.66, 4.33, 4.92, [
@@ -647,9 +647,9 @@ def build_deck() -> None:
         },
         {
             "metric": "68.34%",
-            "head": "按组缩放与五锚点防误读口径",
+            "head": "按组缩放与全集/纯冷水对照",
             "lines": [
-                "按组归一 + PID Ridge 将混合全集 BA 推至 68.34%（对照五锚点：纯水温 93.5% / 全集 68.3% / 纯冷水 56.5% / 冷水排序 0.523 / 句序 0.711）。",
+                "按组归一 + PID Ridge 将全集 BA 提至 68.34%（同模型纯冷水 BA 56.51%、人内排序 0.523；纯水温规则 93.5%、句序 0.711）。",
             ],
         },
         {
@@ -669,9 +669,9 @@ def build_deck() -> None:
     s10 = prs.slides.add_slide(blank)
     add_chrome(
         s10, 10, 2,
-        "高分溯源：混合条件下的 72%+ 能否直接归因于疼痛？",
+        "高分来源排查：混合 72%+ 里有多少来自冷/温水差异？",
         "王锦",
-        "对齐数据集原作者（Dao et al., 2025）与微软团队（Li et al., 2026）同口径协议，拆解条件与时间混杂",
+        "做到与同口径公开基准（如微软 2026）一致的 68%–72% 后，进一步拆解条件共线与时间趋势",
     )
     place_image(s10, "fusion_v6_conditions.png", 0.62, 1.66, 7.45, 4.92, framed=True)
     stack_three_cards(s10, 8.28, 1.66, 4.43, 4.92, [
@@ -706,9 +706,9 @@ def build_deck() -> None:
     s11 = prs.slides.add_slide(blank)
     add_chrome(
         s11, 11, 2,
-        "物理频谱核验、波形滤波与跨人惩罚的干预边界",
+        "物理频谱分析、波形滤波与跨人惩罚对比",
         "王锦",
-        "以双边干净判据（cold_auc↑ 且冷暖 AUC 不升）检验低频陷波、高通/谱减与 V3 跨人 S_B 惩罚",
+        "用 Welch 功率谱、62.5 Hz 陷波、高通/谱减与 V3 跨人 S_B 惩罚检验混杂抑制效果",
     )
     place_image(s11, "fig_bonus2_filter_intervention_psd.png", 0.62, 1.66, 7.65, 4.92, framed=True)
     stack_three_cards(s11, 8.48, 1.66, 4.23, 4.92, [
@@ -745,18 +745,18 @@ def build_deck() -> None:
     s12 = prs.slides.add_slide(blank)
     add_chrome(
         s12, 12, 3,
-        "中文受控先导实验：从源头规避水箱底噪，统一 9 人口径",
+        "中文受控小样本实验：9 人无水泵采集与双发声任务",
         "王锦",
-        "围绕跨语种/跨设备迁移与发声任务（持续元音 /a:/ vs 固定短句）自主采集，严格执行一人一档零泄露",
+        "测试跨语种/跨手机迁移效果，并比较持续元音 /a:/ 与固定短句的声学偏移",
     )
     cols12 = [
         (
-            "设计一 · 零泄露与顺序审计",
-            "9 人 · 5A + 4B 先导队列",
+            "设计一 · 队列与分组",
+            "9 人 · 5A + 4B 队列",
             [
-                "▪ 主分析纳入 9 名独立受试者（男 6 / 女 3，匿名编号 zh_s01–s09）",
+                "▪ 主分析共 9 名独立受试者（男 6 / 女 3，编号 zh_s01–s09）",
                 "▪ A 组 5 人（先常→后痛）、B 组 4 人（先痛→后常），order_AUC = 0.556",
-                "▪ 透明披露小样本局限：每人权重 11.1 pp，3 名女性均在 A 组",
+                "▪ 小样本局限：每人占 11.1 pp 权重，3 名女性均在 A 组",
             ],
         ),
         (
@@ -796,9 +796,9 @@ def build_deck() -> None:
     s13 = prs.slides.add_slide(blank)
     add_chrome(
         s13, 13, 3,
-        "中文实验结果：跨语种直测信道偏置与生理偏移验证",
+        "中文实验结果：跨设备直测表现与生理偏移",
         "王锦",
-        "如实报告跨设备跨语种零样本直测的阴性结果，并剖析声门生理偏移与会话均值校准边界",
+        "对比冻结英文 M1（16k / 8k）直测、中文嵌套留一与受试者内声学变化",
     )
     place_image(s13, "fig_zh_controlled_eval.png", 0.62, 1.66, 7.75, 4.92, framed=True)
     stack_three_cards(s13, 8.58, 1.66, 4.13, 4.92, [
@@ -835,43 +835,43 @@ def build_deck() -> None:
     s14 = prs.slides.add_slide(blank)
     add_chrome(
         s14, 14, 3,
-        "总结：有充分证据的结论 vs 必须克制的工程边界",
+        "总结：主要实验结果与后续改进方向",
         "王锦",
-        "全套底层算子、防泄露测试（70/70 通过）与匿名汇总表均已开源入库，支持无受限数据下的一键复验",
+        "底层算子、测试套件（70/70 通过）与匿名汇总表均已入库，支持无受限数据一键复现",
     )
-    # Left frame: What we CAN claim
+    # Left frame: Key findings
     add_box(s14, 0.62, 1.72, 6.02, 4.82, fill=WHITE, line=BLACK, line_pt=1.3, rounded=False)
     add_box(s14, 0.62, 1.72, 6.02, 0.48, fill=BLACK, line=None)
     add_text(
         s14, 0.84, 1.78, 5.60, 0.36,
-        [{"t": "✓  充分证据支持的四项核心结论", "size": 14.0, "bold": True, "color": WHITE, "gap": 0}],
+        [{"t": "主要实验结果", "size": 14.0, "bold": True, "color": WHITE, "gap": 0}],
         valign=MSO_ANCHOR.MIDDLE,
     )
     add_text(
         s14, 0.86, 2.38, 5.54, 4.00,
         [
-            {"t": "1. 底层算子可靠且具独立增益：6 大算子对齐 Praat/librosa；固定 L0 对照下 DSP37 带来 +1.45 pp [0.18, 2.77] 显著净增益。", "size": 12.5, "color": INK, "gap": 13, "line_spacing": 1.22},
-            {"t": "2. 低通跨人跨句稳健：3.5 kHz 低通增益（双留出 +3.40 pp）远大于降采样（+0.28 pp），未见句本无退化（r = 0.925）。", "size": 12.5, "color": INK, "gap": 13, "line_spacing": 1.22},
-            {"t": "3. 电话退化机理明确：300 Hz 下限截断（而非 G.711 量化）导致全带模型直测崩溃（FPR 99.5%）。", "size": 12.5, "color": INK, "gap": 13, "line_spacing": 1.22},
-            {"t": "4. 建立教科书级反混杂框架：四层证伪 + 46 组消融（r = 0.894）+ 响度匹配 + V3 S_B 惩罚，锁定双边干净验收标准。", "size": 12.5, "color": INK, "gap": 0, "line_spacing": 1.22},
+            {"t": "1. 算子与 DSP 净增益：6 大算子对齐 Praat/librosa；固定 L0 对照下，DSP37 带来 +1.45 pp [0.18, 2.77] 净增益。", "size": 12.5, "color": INK, "gap": 13, "line_spacing": 1.22},
+            {"t": "2. 低通跨人跨句有效：3.5 kHz 低通双留出增益 +3.40 pp，高于纯降采样（+0.28 pp），未见句本无退化（r = 0.925）。", "size": 12.5, "color": INK, "gap": 13, "line_spacing": 1.22},
+            {"t": "3. 电话退化定位清楚：300 Hz 下限截断导致全带模型直测电话 FPR 升至 99.5%，远大于 G.711 量化的影响。", "size": 12.5, "color": INK, "gap": 13, "line_spacing": 1.22},
+            {"t": "4. 混杂来源定量拆解：定位冷温水共线（r = 0.894）、响度与句序效应；V3 加 S_B 惩罚可压低冷暖并微升冷水排序。", "size": 12.5, "color": INK, "gap": 0, "line_spacing": 1.22},
         ],
     )
 
-    # Right frame: What we CANNOT claim
+    # Right frame: Limitations & Next steps
     add_box(s14, 6.88, 1.72, 5.83, 4.82, fill=SOFT_CARD, line=BLACK, line_pt=1.0, rounded=False)
     add_box(s14, 6.88, 1.72, 5.83, 0.48, fill=WHITE, line=BLACK, line_pt=1.0, rounded=False)
     add_text(
         s14, 7.10, 1.78, 5.40, 0.36,
-        [{"t": "✕  必须克制的科学边界与下一阶段路径", "size": 14.0, "bold": True, "color": CRIMSON, "gap": 0}],
+        [{"t": "现有局限与后续计划", "size": 14.0, "bold": True, "color": CRIMSON, "gap": 0}],
         valign=MSO_ANCHOR.MIDDLE,
     )
     add_text(
         s14, 7.12, 2.38, 5.36, 4.00,
         [
-            {"t": "1. 不把混合 72%+ 当纯疼痛识别：正式冻结 V7 冲高目标，当前特征体系在纯冷水观测水平约 60%–64%（受 20 人 MDE 限制，非理论上限）。", "size": 12.2, "color": BODY, "gap": 12, "line_spacing": 1.20},
-            {"t": "2. 不以原型实现否定深度学习：GPU 神经原型存在掩码/训练协议缺陷，待独立干净队列修复重评；不宣称可直连医院电话初筛。", "size": 12.2, "color": BODY, "gap": 12, "line_spacing": 1.20},
-            {"t": "3. 不夸大 9 人中文先导泛化：真冻结英文直测（16k/8k）均落随机，嵌套留一区间宽 20–30 pp，离线 CMS 不满足单句盲测。", "size": 12.2, "color": BODY, "gap": 12, "line_spacing": 1.20},
-            {"t": "▪ 冲 70%+ 正道：冷/暖×痛/无痛 2×2 交叉 + 固定无痛校准句 + 多句聚合。", "size": 12.2, "bold": True, "color": BLACK, "gap": 0, "line_spacing": 1.20},
+            {"t": "1. 数据集上限约束：混合 72%+ 受水温共线主导，纯冷水 20 人实测水平约 60%–64%，不再在旧队列上继续刷混合高分。", "size": 12.2, "color": BODY, "gap": 12, "line_spacing": 1.20},
+            {"t": "2. 原型与部署边界：GPU 神经原型存在掩码/重训缺陷，待新队列修复重评；录音室模型不能直接用于真实电话通话。", "size": 12.2, "color": BODY, "gap": 12, "line_spacing": 1.20},
+            {"t": "3. 中文样本规模：9 人样本区间较宽（20–30 pp），跨手机直测落入随机，离线 CMS 依赖平衡结构不适用单句盲测。", "size": 12.2, "color": BODY, "gap": 12, "line_spacing": 1.20},
+            {"t": "下一步：采 2×2 解耦数据 + 通话开头固定无痛校准句 + 多句聚合。", "size": 12.2, "bold": True, "color": BLACK, "gap": 0, "line_spacing": 1.20},
         ],
     )
 
