@@ -3,7 +3,8 @@
 - **生成时间**：2026-12-22 16:34
 - **冻结队列**：46 人 / 3,542 句（5 折受试者留出 CV，与 `repo/src/models/folds.py` 哈希一致）
 - **冷水子集**：20 人 / 772 句（含双类别冷痛样本）
-- **主参考基线**：`B3_fusion_raw_ridge`（Full BA = **68.17%**，Cold BA = **57.36%**，性别差 = **+1.96 pp**，音量偏斜 = **+49.82 pp**）。*口径说明*：本轮 `B3` 在各外折内自适应选择 `layer ∈ {0,1,2}`、`penalty` 与 `λ`，与主线 v2–v5 固定 L0 基线（68.34%）不可直接混表；且下表 `GPU延迟` 列仅 `wav2vec2`（22.01 ms）与 `lp35`（2.13 ms）为实测值，DSP37 附加项（+6~9 ms）为估算占位，不作为实测延迟依据。`D1b` 原实现在全队列计算 `rms_quartile` 且已被淘汰，仅作负结果存档。
+- **主参考基线**：`B3_fusion_raw_ridge`（Full BA = **68.17%**，Cold BA = **57.36%**，性别差 = **+1.96 pp**，音量偏斜 = **+49.82 pp**）。*口径说明*：本轮 `B3` 在各外折内自适应选择 `layer ∈ {0,1,2}`、`penalty` 与 `λ`，与主线 v2–v5 固定 L0 基线（68.34%）不可直接混表；逐折一致性审计与冷水/冷暖全套指标现已补齐并归档于 [`b3_fold_audit.csv`](b3_fold_audit.csv)（本地受限逐句折外预测归档于 `derived/runs/arch_proto_v1/results/b3_oof_predictions.csv`）。下表 `GPU延迟` 列仅 `wav2vec2`（22.01 ms）与 `lp35`（2.13 ms）为实测值，DSP37 附加项（+6~9 ms）为估算占位。`D1b` 原实现在全队列计算 `rms_quartile` 且已被淘汰，仅作负结果存档。
+- **GPU 神经原型（`D2_shallow_lora_r4` / `Bii_superb_asp` / `Bii_superb_dsp_asp`）实现局限声明（2026-12-27 评审修订）**：经代码复核，`scripts/arch_proto/run_exp_bd_gpu_fast.py` 存在四项实现缺陷：① `ShallowL0ToL2LoRA.forward` 未向 Transformer 层传入 `attention_mask`（末尾补零帧参与自注意力）；② 神经分支将内折 `role == 0` 永久划出做早停与阈值选择、比 Ridge 少用约 1/3 训练受试者且未全量重训；③ `SuperbAspFusionNet` 未对 768 维帧特征做折内标准化；④ 损失函数未做类别不平衡加权。因此下表三项 GPU 神经原型成绩**仅代表该原型实现在当前设定下未见收益，不得外推为“深度学习、注意力池化或浅层微调本质无效”的结论**。
 - **数据来源**：`exp_abcd_linear_summary.csv`, `exp_bd_gpu_summary.csv`
 - **综合诊断图**：![架构原型 A-D 诊断图](figures/fig_arch_proto_abcd.png)
 
@@ -68,4 +69,4 @@
 - **冷水子集最高（探索性）**：`A2_lp35_8k_ridge` — **60.45%**（ΔCold = +3.09 pp，95% CI [-1.61, +8.13] 跨零；A1 拆分已表明增益主要来自 3.5 kHz 低通而非 8 kHz 降采样，8k 降级为降质对照）。
 - **两项绝对差之和最小（本表 17 组）**：`D1a_deconf_resid_raw` — 将音量四分位 FPR 偏斜从 `+49.82 pp` 压半至 **`+21.76 pp`**（性别差 `+2.75 pp`），代价为 Full BA 66.22%（ΔFull = -1.95 pp，95% CI [-4.58, +0.71] 跨零），冷水 BA 反而升至 58.95%。*（注：原稿曾因强制 `Full BA >= B3` 的循环约束误将偏斜 +49.82 pp 的 B3 标为“公平最佳”，现已修正。）*
 - **参数效率**：单头冻结浅层 + 线性 Ridge 基线约需 **1.5k–1.6k** 可训练参数；端到端实测延迟待补测完整 DSP37 链路后再行报告。
-- **本次未优于基线的部分方案**：`Bii_superb_asp`（54.78%）、`D2_shallow_lora_r4`（64.00%）、`C1_huber`（64.33%）、`D1b_deconf_ipw`（66.23%）。
+- **本次实现下未优于基线的部分方案**：`Bii_superb_asp`（54.78%）、`D2_shallow_lora_r4`（64.00%）、`C1_huber`（64.33%）、`D1b_deconf_ipw`（66.23%）。其中前两项 GPU 神经原型存在前向掩码缺失与训练协议不对等缺陷（见文首声明），待后续在独立干净队列上修复重评，不据此否定神经架构本身。

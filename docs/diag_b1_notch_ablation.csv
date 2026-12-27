@@ -1,0 +1,5 @@
+experiment,panel,full_ba,cold20_ba,cold20_within_auc,cold_dual_sess_auc,low_cond_auc,rms_fpr_skew_pp,delta_full_ba_pp,delta_full_ci_lo,delta_full_ci_hi,delta_cold_auc,delta_cold_auc_ci_lo,delta_cold_auc_ci_hi
+M1_16k_full_ref,comb_37,59.34,53.91,0.5031,0.5162,0.682,32.91,,,,,,
+M1_notch62p5,comb_37,59.71,55.27,0.4991,0.5108,0.6788,33.09,0.37,-0.86,1.67,-0.004,-0.0172,0.0092
+M1_notch62p5_harm,comb_37,58.19,57.37,0.5043,0.5205,0.6791,43.04,-1.14,-3.42,1.0,0.0012,-0.0199,0.0245
+M1_drop_mfcc1_mean,comb_36_no_m1,58.91,55.38,0.4929,0.497,0.6719,34.0,-0.43,-1.93,1.18,-0.0103,-0.0308,0.0108

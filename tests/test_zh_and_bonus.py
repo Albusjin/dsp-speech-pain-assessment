@@ -41,6 +41,26 @@ class TestZhAndBonusHelpers(unittest.TestCase):
         self.assertEqual(len(segs), 12)
         self.assertGreater(mid_gap, 4.5)
 
+    def test_paired_sb_fit_reduces_to_paired_fit_and_shrinks_between_drift(self) -> None:
+        from src.models.fusion_paired import paired_fit, paired_sb_fit
+
+        rng = np.random.default_rng(7)
+        pids = np.repeat([f"p{i}" for i in range(6)], 10)
+        y = np.tile([0, 1], 30)
+        # Feature 0 carries true within-speaker signal; Feature 1 carries pure speaker offset + weak signal
+        spk_offset = np.repeat(rng.normal(0, 5.0, 6), 10)
+        x = np.column_stack([
+            y * 0.8 + rng.normal(0, 0.3, 60),
+            spk_offset + y * 0.2 + rng.normal(0, 0.1, 60),
+        ])
+        z = np.array([[0.0, 10.0], [1.0, 10.0], [0.0, -10.0], [1.0, -10.0]])
+        s0 = paired_fit(x, y, pids, z)
+        s_sb0 = paired_sb_fit(x, y, pids, z, lam_b=0.0, lam=1.0)
+        np.testing.assert_allclose(s0, s_sb0, rtol=1e-10, atol=1e-10)
+        s_sb10 = paired_sb_fit(x, y, pids, z, lam_b=10.0, lam=1.0)
+        # Between-speaker drift |score(z[0]) - score(z[2])| must shrink sharply with lam_b > 0
+        self.assertLess(abs(s_sb10[0] - s_sb10[2]), abs(s0[0] - s0[2]))
+
 
 if __name__ == "__main__":
     unittest.main()

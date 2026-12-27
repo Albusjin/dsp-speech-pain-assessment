@@ -1,0 +1,7 @@
+variant,breath_valid_n,breath_nonzero_n,full_ba,cold20_ba,cold20_within_auc,cold_dual_sess_auc,low_cond_auc,rms_fpr_skew_pp,delta_full_ba_pp,delta_full_ci_lo,delta_full_ci_hi,delta_cold_auc,delta_cold_auc_ci_lo,delta_cold_auc_ci_hi
+frozen_vad_core_13,1,1,52.35,60.24,0.519,0.5331,0.5874,43.58,,,,,,
+repaired_vad_core_13,1933,1947,49.32,55.89,0.487,0.4869,0.5889,48.46,-3.03,-7.68,1.36,-0.032,-0.09,0.0377
+repaired_vad_core_13_plus_breath2,1933,1947,50.81,55.77,0.4552,0.4733,0.6129,30.92,-1.54,-5.57,2.4,-0.0638,-0.1499,0.012
+frozen_vad_comb_37,1,1,59.34,53.91,0.5031,0.5162,0.682,32.91,,,,,,
+repaired_vad_comb_37,1933,1947,58.87,53.83,0.4921,0.4904,0.6866,32.19,-0.46,-2.36,1.28,-0.0111,-0.0537,0.0403
+repaired_vad_comb_37_plus_breath2,1933,1947,57.3,55.18,0.4826,0.492,0.6866,33.09,-2.04,-4.64,0.41,-0.0206,-0.0612,0.0231

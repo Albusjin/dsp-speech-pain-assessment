@@ -1,6 +1,7 @@
-# 数据与模型产物（大文件不上 Git）
+# 数据与模型产物（大文件与受试者原始人声不上 Git）
 data/raw/
 data/processed/
+dataset-cn/
 /manifest_tame.csv
 /tame_pid_summary.csv
 /dev_pids.txt

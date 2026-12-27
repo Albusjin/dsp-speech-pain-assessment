@@ -34,13 +34,13 @@
 
 ## 实验二：Welch 功率谱物理审计与波形级 DSP 滤波干预
 
-- **对应问题**：在信号物理层定位 0–500 Hz 水泵混杂的确切频点，并检验能否通过零相位高通、带通或单句 STFT 盲谱减在波形入口切除条件捷径。
+- **对应问题**：在信号物理层定位 0–500 Hz 与冷暖条件相关的低频成分，并检验能否通过零相位高通、带通或单句 STFT 盲谱减在波形入口切除条件捷径。
 - **脚本与产物**：[`scripts/bonus_exp2_filter_intervention_psd.py`](../scripts/bonus_exp2_filter_intervention_psd.py)、[`exp2_psd_audit.csv`](exp2_psd_audit.csv)、[`exp2_filter_metrics.csv`](exp2_filter_metrics.csv)、[`exp2_filter_contrasts.csv`](exp2_filter_contrasts.csv)、图表 [`figures/fig_bonus2_filter_intervention_psd.png`](figures/fig_bonus2_filter_intervention_psd.png)。
 
 ### 2.1 Welch 功率谱物理溯源
 
 对 3,542 条原始 16 kHz 波形逐句提取 40 ms Hamming 窗 1024 点功率谱（15.625 Hz 分辨率，区分底噪静音帧与语音活动帧，不做全局 RMS 归一化）：
-- **冷 vs 温（低痛匹配，20 人 1,133 句）静音底噪帧**：最强单频点受试者内可分峰落在 **62.5 Hz**（紧邻美国 60 Hz 交流工频与水箱循环电泵基频，**单频点 AUROC = 0.738，ΔPSD = +0.96 dB**），并在 125 / 180 / 240 / 300 Hz 呈谐波梳状峰。
+- **冷 vs 温（低痛匹配，20 人 1,133 句）静音底噪帧**：最强单频点受试者内可分峰落在 **62.5 Hz**（紧邻美国 60 Hz 交流工频及水箱设备可能基频，**单频点 AUROC = 0.738，ΔPSD = +0.96 dB**，属与冷暖条件相关的低频成分；未做空场设备物理溯源，不作单一声源定论），并在 125 / 180 / 240 / 300 Hz 呈谐波梳状峰。
 - **高痛 vs 低痛（纯冷水内，20 人 772 句）**：逐频点 AUROC 在整个 0–4000 Hz 频段平贴 **0.50**（0–500 Hz 均值仅 `0.513`）。
 
 ### 2.2 七路波形滤波干预对比（冻结 5 折、零泄露）
@@ -69,3 +69,19 @@
 | + G.711 + 20 dB 粉红噪 | 49.51% / 99.1% / 1.9% | 51.31% / 56.0% / 41.4% | 55.32% / 0.6448 / 0.4427 |
 | + G.711 + 10 dB 粉红噪 | 49.76% / 99.3% / 1.2% | 51.22% / 57.5% / 40.1% | 54.69% / 0.6159 / 0.4728 |
 | + G.711 + 5 dB 粉红噪 | 49.69% / 99.8% / 0.9% | 50.22% / 62.9% / 36.7% | 53.60% / 0.6423 / 0.4604 |
+
+---
+
+## 实验四（2026-12-27 评审补充）：62.5 Hz 陷波、RMS 匹配、V3 $S_B$ 惩罚、VAD/呼吸旁路与多句聚合曲线
+
+- **脚本与产物**：[`scripts/run_package_b_diagnostics.py`](../scripts/run_package_b_diagnostics.py)、[`diag_b1_notch_ablation.csv`](diag_b1_notch_ablation.csv)、[`diag_b1_rms_matched.csv`](diag_b1_rms_matched.csv)、[`diag_b2_v3_sb_penalty.csv`](diag_b2_v3_sb_penalty.csv)、[`diag_b3_blind20_vad_repair.csv`](diag_b3_blind20_vad_repair.csv)、[`diag_b3_vad_breath_bypass.csv`](diag_b3_vad_breath_bypass.csv)、[`b3_fold_audit.csv`](b3_fold_audit.csv)、[`multi_utt_aggregation_curve.csv`](multi_utt_aggregation_curve.csv)。
+
+1. **62.5 Hz 陷波与 RMS 匹配子集**：
+   - `notch62p5`（`Q=15`）及谐波陷波 `62.5/125/187.5 Hz` 对 `M1` 条件可分性几乎无影响（`low_cond_auc`: `0.6820 → 0.6788 / 0.6791`，`cold_auc`: `0.5031 → 0.4991 / 0.5043`），表明低频条件混杂为宽带效应而非单一窄带工频峰。
+   - 在同人 `|ΔRMS| ≤ 1.0 dB` 1:1 匹配子集（全集 1,838 句 / 46 人；纯冷水 346 句 / 20 人）上，所有未去响度模型全集 BA 下跌 **4.2–6.2 pp**（`M1_16k` `59.34% → 53.19%`、`B3` `68.17% → 63.94%`），`D1a`（折内残差化）仅跌 `2.16 pp`（`66.22% → 64.06%`）；全部模型在响度匹配纯冷水子集上均跌回随机线（BA `45.59%–51.10%`，`cold_auc` `0.4326–0.5352`）。
+2. **V3 跨人协方差 $S_B$ 惩罚修复**（`src/models/fusion_paired.py:paired_sb_fit`）：
+   - 将 $(S_W + I)\beta = r_W$ 升级为 $(S_W + \lambda_B S_B + I)\beta = r_W$ 后，在 `lp35_16k_L0 + DSP37` 上相对混合池化 Ridge（`full_BA 68.50% / cold_BA 62.95% / cold_auc 0.5591 / low_cond_auc 0.8016`），$\lambda_B = 1.0$ 呈现双边改善方向：`full_BA` 降至 `66.40%`、`low_cond_auc` 降至 `0.7872`（$\lambda_B = 4.0$ 降至 `0.7733`），`cold_BA` 升至 `63.70%`、`cold_auc` 升至 `0.5767`（`+0.0177 [−0.0006, +0.0365]`）。
+3. **VAD 句尾截断与呼吸代理对称旁路复验**：
+   - 底噪自适应 + 120 ms 尾挂 VAD 在 20 句盲标上将句尾中位误差由 `531.5 ms` 压至 `417.8 ms`（P90 `892.0 → 697.0 ms`）、共识 F1 由 `0.792` 升至 `0.851`（召回 `77.0%`）；呼吸代理有效句覆盖由 `1/3,542` 升至 `1,933–1,947/3,542`（55%）。但全队列旁路重跑 `M1` 显示 `comb_37` 与 `comb_37 + breath2` 均无正向 `cold_auc` 增益（`0.5031 → 0.4921 / 0.4826`），维持冻结特征表不变。
+4. **`B3` 五折一致性归档与 1/2/3/5 句聚合曲线**：
+   - 补齐 `B3`（68.17%）、`A1`、`D1a` 的五折完整审计表（`b3_fold_audit.csv`），并在 `cold_20` / `cold_dual_sess` 上给出 `k = 1, 2, 3, 5` 句连续聚合曲线（`multi_utt_aggregation_curve.csv`）：`B3` 在 `k=1→5` 时 `cold_20` BA 由 `57.36%` 升至 `61.26%`、`cold_auc` 由 `0.5460` 升至 `0.5846`（跨人 SD 同步由 `0.18` 扩至 `0.29`），而 `M1_16k` 仅 `53.91% → 54.19%`（`0.5031 → 0.5174`）。

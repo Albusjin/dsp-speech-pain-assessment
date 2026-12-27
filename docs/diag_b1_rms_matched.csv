@@ -1,0 +1,6 @@
+model,orig_full_ba,rms_matched_full_ba,rms_matched_full_n_utts,rms_matched_full_n_pids,rms_matched_full_within_auc,orig_cold20_ba,rms_matched_cold_ba,rms_matched_cold_n_utts,rms_matched_cold_n_pids,orig_cold20_within_auc,rms_matched_cold_within_auc,orig_rms_fpr_skew_pp
+M1_16k_full,59.34,53.19,1838,46,0.5776,53.91,45.59,346,20,0.5031,0.4972,32.91
+M1_8k_lp35,62.53,56.3,1838,46,0.5951,59.57,46.37,346,20,0.4843,0.4326,33.45
+B3_fusion_raw_ridge,68.17,63.94,1838,46,0.7383,57.36,51.1,346,20,0.546,0.5145,47.02
+A1_lp35_16k_ridge,66.69,61.58,1838,46,0.6972,60.39,49.98,346,20,0.5579,0.5352,39.42
+D1a_deconf_resid_raw,66.22,64.06,1838,46,0.7251,58.95,50.03,346,20,0.533,0.4802,23.15

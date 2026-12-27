@@ -18,17 +18,33 @@ from src.models.fusion_v3 import DSP, summary
 def paired_fit(x, y, pid, z):
     # Removing person means is equivalent to fitting all within-person differences.
     # A single global training center is applied to every validation/test row.
+    return paired_sb_fit(x, y, pid, z, lam_b=0.0, lam=1.0)
+
+
+def paired_sb_fit(x, y, pid, z, lam_b=1.0, lam=1.0):
+    """Within-speaker covariance fit with explicit between-speaker covariance penalty:
+    (S_W + lam_b * S_B + lam * I) beta = r_W.
+    When lam_b=0, reduces exactly to the original paired_fit (S_W + lam * I) beta = r_W.
+    """
     w = weights(pid, True)
     center = np.average(x, axis=0, weights=w)
     target = 2*y-1.
     intercept = np.average(target, weights=w)
     a, b = x.copy(), target.copy()
+    x_between = np.zeros_like(x)
     for p in np.unique(pid):
         take = pid == p
-        a[take] -= a[take].mean(axis=0)
+        mu_p = a[take].mean(axis=0)
+        a[take] -= mu_p
         b[take] -= b[take].mean()
-    gram = (a.T*w)@a
-    gram.flat[::len(gram)+1] += 1.
+        x_between[take] = mu_p - center
+    s_w = (a.T*w)@a
+    if lam_b > 0.0:
+        s_b = (x_between.T*w)@x_between
+        gram = s_w + float(lam_b) * s_b
+    else:
+        gram = s_w
+    gram.flat[::len(gram)+1] += float(lam)
     beta = solve(gram, a.T@(w*b), assume_a="pos")
     return intercept+(z-center)@beta
 
