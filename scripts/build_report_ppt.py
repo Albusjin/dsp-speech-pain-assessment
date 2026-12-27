@@ -365,7 +365,7 @@ def build_deck() -> None:
         ],
     )
     toc_rows = [
-        ("Part I", "问题定义、手写 DSP 管线与算子核验", "谢明睿  ·  第 03–05 页"),
+        ("Part I", "问题定义、传统 DSP 管线与算子核验", "谢明睿  ·  第 03–05 页"),
         ("Part II", "跨句泛化、电话信道仿真与错误偏置拆解", "谢明睿  ·  第 06–08 页"),
         ("Part III", "预训练浅层融合与冷温水反混杂溯源", "王锦      ·  第 09–11 页"),
         ("Part IV", "中文受控小样本实验与研究结论边界", "王锦      ·  第 12–14 页"),
@@ -441,14 +441,14 @@ def build_deck() -> None:
         add_text(s3, cx + 0.24, 2.08, 3.38, 4.20, paras)
 
     # =========================================================================
-    # SLIDE 4 [Part I · 谢明睿]: 手写信号处理管线 (Left fig0 + Right 3 cards)
+    # SLIDE 4 [Part I · 谢明睿]: 信号处理管线 (Left fig0 + Right 3 cards)
     # =========================================================================
     s4 = prs.slides.add_slide(blank)
     add_chrome(
         s4, 4, 0,
-        "信号处理管线：纯手写 6 大算子与 37 维主特征面板",
+        "信号处理管线：6 大底层 DSP 算子与 37 维主特征面板",
         "谢明睿",
-        "不调黑盒特征提取包，从 PCM 波形手写实现完整双支路声学管线（18/18 单元测试通过）",
+        "不直接调黑盒特征提取包，基于经典公式从 PCM 波形构建双支路声学管线（18/18 单测通过）",
     )
     place_image(s4, "fig0_signal_pipeline.png", 0.62, 1.66, 7.75, 4.92, framed=True)
     stack_three_cards(s4, 8.58, 1.66, 4.13, 4.92, [
@@ -461,9 +461,9 @@ def build_deck() -> None:
         },
         {
             "metric": "6 个",
-            "head": "纯手写底层 DSP 算子",
+            "head": "底层构建核心 DSP 算子",
             "lines": [
-                "双门限能量过零 VAD、YIN 基频（CMNDF + 抛物线插值）、周期微扰、自相关 HNR、Levinson-Durbin LPC 共振峰与 MFCC。",
+                "双门限能量谱熵 VAD、YIN 基频（CMNDF + 抛物线插值）、周期微扰、自相关 HNR、Levinson-Durbin LPC 共振峰与 MFCC。",
             ],
         },
         {
@@ -502,7 +502,7 @@ def build_deck() -> None:
             "metric": "κ=0.76",
             "head": "20 句双人独立盲标核验",
             "lines": [
-                "双人清浊音标注一致性良好（κ = 0.762）。手写 VAD 与 YIN 均呈“高精确（>98%）、低召回（46%–65%）”的保守特性。",
+                "双人清浊音标注一致性良好（κ = 0.762）。本管线 VAD 与 YIN 均呈“高精确（>98%）、低召回（46%–65%）”的保守特性。",
             ],
         },
         {
@@ -626,12 +626,12 @@ def build_deck() -> None:
     ])
 
     # =========================================================================
-    # SLIDE 9 [Part III · 王锦]: 预训练逐层探针与手工 DSP 独立净贡献
+    # SLIDE 9 [Part III · 王锦]: 预训练逐层探针与传统 DSP 独立净贡献
     # =========================================================================
     s9 = prs.slides.add_slide(blank)
     add_chrome(
         s9, 9, 2,
-        "预训练浅层探针与固定对照：手工 DSP 还有独立价值吗？",
+        "预训练浅层探针与固定对照：传统 DSP 特征还有独立价值吗？",
         "王锦",
         "冻结 Wav2Vec2 / WavLM 逐层探针（L0–L12）及严格控制变量下的分组融合净增益检验",
     )
@@ -642,14 +642,14 @@ def build_deck() -> None:
             "metric": "L0 / L1",
             "head": "浅层声学显著优于深层语义",
             "lines": [
-                "三款预训练模型末层 BA（53.5%–57.8%）均低于手工 M1；折内自动选层 10/10 次全部落在进入深层语义前的 L0 或 L1。",
+                "三款预训练模型末层 BA（53.5%–57.8%）均低于传统 M1；折内自动选层 10/10 次全部落在进入深层语义前的 L0 或 L1。",
             ],
         },
         {
             "metric": "68.34%",
-            "head": "按组缩放避免高维淹没手工特征",
+            "head": "按组缩放避免高维淹没 DSP 特征",
             "lines": [
-                "1,536 维预训练特征直接拼接会淹没 37 维手工特征（范数比 41.5:1）；按组归一化 + PID Ridge 将全集 BA 推至 68.34%。",
+                "1,536 维预训练特征直接拼接会淹没 37 维传统声学特征（范数比 41.5:1）；按组归一化 + PID Ridge 将全集 BA 推至 68.34%。",
             ],
         },
         {
@@ -837,7 +837,7 @@ def build_deck() -> None:
         s14, 14, 3,
         "总结：有充分证据的结论 vs 必须克制的工程边界",
         "王锦",
-        "全套手写算子、防泄露测试与匿名汇总表均已开源入库，支持无受限数据下的一键单元测试复验",
+        "全套底层算子、防泄露测试与匿名汇总表均已开源入库，支持无受限数据下的一键单元测试复验",
     )
     # Left frame: What we CAN claim
     add_box(s14, 0.62, 1.72, 6.02, 4.82, fill=WHITE, line=BLACK, line_pt=1.3, rounded=False)
@@ -850,7 +850,7 @@ def build_deck() -> None:
     add_text(
         s14, 0.86, 2.38, 5.54, 4.00,
         [
-            {"t": "1. 手写算子可靠且具独立增益：6 大算子对齐 Praat/librosa；固定 L0 对照下 DSP37 带来 +1.45 pp [0.18, 2.77] 显著净增益。", "size": 12.5, "color": INK, "gap": 13, "line_spacing": 1.22},
+            {"t": "1. 底层算子可靠且具独立增益：6 大算子对齐 Praat/librosa；固定 L0 对照下 DSP37 带来 +1.45 pp [0.18, 2.77] 显著净增益。", "size": 12.5, "color": INK, "gap": 13, "line_spacing": 1.22},
             {"t": "2. 低通跨人跨句稳健：3.5 kHz 低通增益（双留出 +3.40 pp）远大于降采样（+0.28 pp），未见句本无退化（r = 0.925）。", "size": 12.5, "color": INK, "gap": 13, "line_spacing": 1.22},
             {"t": "3. 电话退化机理明确：300 Hz 下限截断（而非 G.711 量化）导致全带模型直测崩溃（FPR 99.5%）。", "size": 12.5, "color": INK, "gap": 13, "line_spacing": 1.22},
             {"t": "4. 定量厘清真实上限：拆解冷温水共线、低频环境声与句序趋势后，受控朗读跨人上限约为 60%–64%。", "size": 12.5, "color": INK, "gap": 0, "line_spacing": 1.22},
@@ -891,8 +891,13 @@ def build_deck() -> None:
         align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE,
     )
 
-    prs.save(str(OUT_PPTX))
-    print(f"Saved minimalist 15-slide PPTX -> {OUT_PPTX}")
+    try:
+        prs.save(str(OUT_PPTX))
+        print(f"Saved minimalist 15-slide PPTX -> {OUT_PPTX}")
+    except PermissionError:
+        alt_out = OUT_PPTX.with_name("DSP大作业结题汇报_最新版.pptx")
+        prs.save(str(alt_out))
+        print(f"Target {OUT_PPTX.name} is open in PowerPoint/WPS; saved updated deck -> {alt_out}")
 
 
 if __name__ == "__main__":

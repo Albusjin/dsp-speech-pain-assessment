@@ -6,7 +6,7 @@
 
 ## 实验一：句本重叠审计与 5×5 说话人×句本双重零重叠留出
 
-- **对应问题**：补齐 `folds.py` 审计未覆盖 `prompt_id` 的边界，检验手工 DSP 特征在“陌生说话人 + 未见句本”双重严考下的泛化稳健性。
+- **对应问题**：补齐 `folds.py` 审计未覆盖 `prompt_id` 的边界，检验传统 DSP 特征在“陌生说话人 + 未见句本”双重严考下的泛化稳健性。
 - **脚本与产物**：[`scripts/bonus_exp1_prompt_dual_holdout.py`](../scripts/bonus_exp1_prompt_dual_holdout.py)、[`exp1_dual_holdout_metrics.csv`](exp1_dual_holdout_metrics.csv)、[`exp1_dual_holdout_contrasts.csv`](exp1_dual_holdout_contrasts.csv)、[`exp1_prompt_fold_audit.csv`](exp1_prompt_fold_audit.csv)、图表 [`figures/fig_bonus1_prompt_dual_holdout.png`](figures/fig_bonus1_prompt_dual_holdout.png)。
 
 ### 1.1 标准五折的句本重叠审计

@@ -410,7 +410,7 @@ def main() -> None:
     ax2.set_ylim(-2, 16)
     ax.set_ylabel("占比 (%)", fontsize=10)
     ax2.set_ylabel("谐噪比 HNR (dB)", fontsize=10, color="#B45309")
-    ax.set_title("C. 手写 DSP 算子在电话编码与加噪下的物理退化曲线", fontsize=11, fontweight="bold", pad=8)
+    ax.set_title("C. 核心 DSP 算子在电话编码与加噪下的物理退化曲线", fontsize=11, fontweight="bold", pad=8)
     lines = l1 + l2 + l3
     ax.legend(lines, [l.get_label() for l in lines], fontsize=8.2, loc="lower left", frameon=True, facecolor="white")
     ax.grid(True, linestyle=":", alpha=0.5)
